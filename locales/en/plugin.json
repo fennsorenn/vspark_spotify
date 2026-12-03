@@ -1,0 +1,163 @@
+{
+  "account": {
+    "provider": "Spotify",
+    "clientId": "Client ID",
+    "clientIdHint": "From your app at developer.spotify.com (no client secret needed).",
+    "setupHelp": "1. Open developer.spotify.com/dashboard and create an app (any name).\n2. Under **Redirect URIs** add exactly: `{{redirectUri}}`\n3. Tick **Web API** and save.\n4. Copy the **Client ID** here and click **Connect**.\n\nPlayback control (skip, pause, queue) needs **Spotify Premium**. Showing the current song works with any account.",
+    "premiumWarning": "This account is not Premium: the current song can be shown, but playback control and song requests will fail."
+  },
+  "response": {
+    "toggle": "Spotify: play / pause",
+    "play": "Spotify: play",
+    "pause": "Spotify: pause",
+    "next": "Spotify: next track",
+    "previous": "Spotify: previous track",
+    "like": "Spotify: like current song",
+    "volume": "Spotify: volume",
+    "playlistAdd": "Spotify: add current song to playlist",
+    "requestSkip": "Spotify: skip (play next request)",
+    "requestClear": "Spotify: clear song requests"
+  },
+  "field": {
+    "volume": "Volume",
+    "volumeStep": "Change by",
+    "volumeStepHint": "When not 0, the volume changes by this amount instead (e.g. -10).",
+    "playlist": "Playlist",
+    "playlistHint": "Playlist link, URI or id.",
+    "chatAccount": "Chat account",
+    "command": "Command",
+    "aliases": "Aliases",
+    "reward": "Reward",
+    "trigger": "Trigger name",
+    "triggerHint": "The payload is the song (text or link) or a record with message and displayName.",
+    "minRank": "Who can use it",
+    "globalCooldown": "Cooldown (everyone)",
+    "userCooldown": "Cooldown per user",
+    "replyEnabled": "Reply in chat"
+  },
+  "songRequest": {
+    "source": "Started by"
+  },
+  "option": {
+    "source": {
+      "chat_command": "Chat command",
+      "redemption": "Channel point reward",
+      "trigger": "Named trigger"
+    },
+    "operation": {
+      "current_song": "Current song",
+      "wrong_song": "Remove my last request",
+      "remove": "Remove request at position (mods)",
+      "queue": "Show upcoming requests",
+      "skip": "Skip current song (mods)"
+    },
+    "showProgress": {
+      "block": "Show",
+      "none": "Hide"
+    },
+    "showRequester": {
+      "block": "Show",
+      "inline": "Show",
+      "none": "Hide"
+    },
+    "showArtist": {
+      "inline": "Show",
+      "none": "Hide"
+    }
+  },
+  "rules": {
+    "maxPerUser": "Max. requests per user in the queue (0 = no limit)",
+    "maxLength": "Max. song length",
+    "maxQueueLength": "Max. queue length (0 = no limit)",
+    "blockExplicit": "Block explicit songs",
+    "blocklist": "Blocklist",
+    "blocklistHint": "Song or artist names, links or URIs, one per line."
+  },
+  "reply": {
+    "queued": "Reply when queued",
+    "rejected": {
+      "empty": "Reply: no song given",
+      "unsupported": "Reply: unsupported link",
+      "not_found": "Reply: nothing found",
+      "user_limit": "Reply: user limit reached",
+      "queue_full": "Reply: queue full",
+      "too_long": "Reply: song too long",
+      "explicit": "Reply: explicit song",
+      "blocked": "Reply: blocked song",
+      "duplicate": "Reply: already queued",
+      "error": "Reply: error"
+    }
+  },
+  "chatCommand": {
+    "operation": "What it does",
+    "queueLimit": "Entries to list",
+    "reply": "Reply",
+    "replyFail": "Reply when nothing was removed",
+    "op": {
+      "current_song": "Replies with the current song",
+      "wrong_song": "Removes the chatter's last request",
+      "remove": "Removes the request at a position",
+      "queue": "Lists the upcoming requests",
+      "skip": "Skips the current song"
+    }
+  },
+  "preview": {
+    "trigger": "on trigger \"{{name}}\"",
+    "perUser": "{{n}} per user",
+    "maxLength": "max. {{s}} s",
+    "noExplicit": "no explicit"
+  },
+  "kinds": {
+    "spotify_song_request": {
+      "label": "Song request",
+      "description": "Viewers request songs by chat command, channel points or a trigger; they wait in a moderated queue."
+    },
+    "spotify_chat_command": {
+      "label": "Spotify chat command",
+      "description": "!song, !wrongsong, !queue, !skip and removing requests."
+    }
+  },
+  "starterSet": "Add song request commands",
+  "composite": {
+    "now_playing": {
+      "name": "Now playing",
+      "description": "Cover, title, artist, progress and requester of the current Spotify song."
+    },
+    "cover": {
+      "name": "Song cover",
+      "description": "Album cover of the current Spotify song."
+    },
+    "title": {
+      "name": "Song title",
+      "description": "Title (and artist) of the current Spotify song."
+    },
+    "requests": {
+      "name": "Song requests",
+      "description": "The next song requests in the queue."
+    }
+  },
+  "group": {
+    "look": "Look",
+    "layout": "Layout",
+    "behaviour": "Behaviour"
+  },
+  "setting": {
+    "font": "Font",
+    "size": "Font size",
+    "color": "Text colour",
+    "accent": "Accent colour",
+    "background": "Background",
+    "radius": "Corner radius",
+    "pausedOpacity": "Opacity when paused (0 = hidden)",
+    "showProgress": "Progress bar",
+    "showRequester": "Requester",
+    "showArtist": "Artist",
+    "coverSize": "Cover size"
+  },
+  "type": {
+    "spotify_now_playing": "Now playing",
+    "spotify_cover": "Song cover",
+    "spotify_title": "Song title",
+    "spotify_requests": "Song requests"
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "account": {
+    "provider": "Spotify",
+    "clientId": "Client-ID",
+    "clientIdHint": "Aus deiner App auf developer.spotify.com (kein Client-Secret nötig).",
+    "setupHelp": "1. Öffne developer.spotify.com/dashboard und lege eine App an (beliebiger Name).\n2. Trage unter **Redirect URIs** genau das ein: `{{redirectUri}}`\n3. Hake **Web API** an und speichere.\n4. Kopiere die **Client-ID** hierher und klicke auf **Verbinden**.\n\nFür die Wiedergabesteuerung (Überspringen, Pause, Warteschlange) brauchst du **Spotify Premium**. Den aktuellen Song anzeigen geht mit jedem Konto.",
+    "premiumWarning": "Dieses Konto hat kein Premium: Der aktuelle Song wird angezeigt, aber Wiedergabesteuerung und Songwünsche schlagen fehl."
+  },
+  "response": {
+    "toggle": "Spotify: Wiedergabe / Pause",
+    "play": "Spotify: Wiedergabe",
+    "pause": "Spotify: Pause",
+    "next": "Spotify: nächster Titel",
+    "previous": "Spotify: vorheriger Titel",
+    "like": "Spotify: aktuellen Song liken",
+    "volume": "Spotify: Lautstärke",
+    "playlistAdd": "Spotify: aktuellen Song zur Playlist hinzufügen",
+    "requestSkip": "Spotify: überspringen (nächsten Wunsch spielen)",
+    "requestClear": "Spotify: Songwünsche leeren"
+  },
+  "field": {
+    "volume": "Lautstärke",
+    "volumeStep": "Ändern um",
+    "volumeStepHint": "Wenn nicht 0, ändert sich die Lautstärke stattdessen um diesen Wert (z. B. -10).",
+    "playlist": "Playlist",
+    "playlistHint": "Playlist-Link, -URI oder -ID.",
+    "chatAccount": "Chat-Konto",
+    "command": "Befehl",
+    "aliases": "Aliase",
+    "reward": "Belohnung",
+    "trigger": "Trigger-Name",
+    "triggerHint": "Die Nutzlast ist der Song (Text oder Link) oder ein Datensatz mit message und displayName.",
+    "minRank": "Wer darf es nutzen",
+    "globalCooldown": "Abklingzeit (alle)",
+    "userCooldown": "Abklingzeit pro Nutzer",
+    "replyEnabled": "Im Chat antworten"
+  },
+  "songRequest": {
+    "source": "Ausgelöst durch"
+  },
+  "option": {
+    "source": {
+      "chat_command": "Chat-Befehl",
+      "redemption": "Kanalpunkte-Belohnung",
+      "trigger": "Benannter Trigger"
+    },
+    "operation": {
+      "current_song": "Aktueller Song",
+      "wrong_song": "Meinen letzten Wunsch entfernen",
+      "remove": "Wunsch an Position entfernen (Mods)",
+      "queue": "Nächste Wünsche anzeigen",
+      "skip": "Aktuellen Song überspringen (Mods)"
+    },
+    "showProgress": {
+      "block": "Anzeigen",
+      "none": "Ausblenden"
+    },
+    "showRequester": {
+      "block": "Anzeigen",
+      "inline": "Anzeigen",
+      "none": "Ausblenden"
+    },
+    "showArtist": {
+      "inline": "Anzeigen",
+      "none": "Ausblenden"
+    }
+  },
+  "rules": {
+    "maxPerUser": "Max. Wünsche pro Nutzer in der Warteschlange (0 = unbegrenzt)",
+    "maxLength": "Max. Songlänge",
+    "maxQueueLength": "Max. Länge der Warteschlange (0 = unbegrenzt)",
+    "blockExplicit": "Explizite Songs sperren",
+    "blocklist": "Sperrliste",
+    "blocklistHint": "Song- oder Künstlernamen, Links oder URIs, einer pro Zeile."
+  },
+  "reply": {
+    "queued": "Antwort bei Erfolg",
+    "rejected": {
+      "empty": "Antwort: kein Song angegeben",
+      "unsupported": "Antwort: Link nicht unterstützt",
+      "not_found": "Antwort: nichts gefunden",
+      "user_limit": "Antwort: Nutzerlimit erreicht",
+      "queue_full": "Antwort: Warteschlange voll",
+      "too_long": "Antwort: Song zu lang",
+      "explicit": "Antwort: expliziter Song",
+      "blocked": "Antwort: gesperrter Song",
+      "duplicate": "Antwort: schon in der Warteschlange",
+      "error": "Antwort: Fehler"
+    }
+  },
+  "chatCommand": {
+    "operation": "Was er tut",
+    "queueLimit": "Anzahl Einträge",
+    "reply": "Antwort",
+    "replyFail": "Antwort, wenn nichts entfernt wurde",
+    "op": {
+      "current_song": "Antwortet mit dem aktuellen Song",
+      "wrong_song": "Entfernt den letzten Wunsch des Chatters",
+      "remove": "Entfernt den Wunsch an einer Position",
+      "queue": "Listet die nächsten Wünsche",
+      "skip": "Überspringt den aktuellen Song"
+    }
+  },
+  "preview": {
+    "trigger": "bei Trigger „{{name}}“",
+    "perUser": "{{n}} pro Nutzer",
+    "maxLength": "max. {{s}} s",
+    "noExplicit": "nicht explizit"
+  },
+  "kinds": {
+    "spotify_song_request": {
+      "label": "Songwunsch",
+      "description": "Zuschauer wünschen sich Songs per Chat-Befehl, Kanalpunkten oder Trigger; die Wünsche warten in einer moderierten Warteschlange."
+    },
+    "spotify_chat_command": {
+      "label": "Spotify-Chat-Befehl",
+      "description": "!song, !wrongsong, !queue, !skip und Wünsche entfernen."
+    }
+  },
+  "starterSet": "Songwunsch-Befehle hinzufügen",
+  "composite": {
+    "now_playing": {
+      "name": "Läuft gerade",
+      "description": "Cover, Titel, Künstler, Fortschritt und Wünschender des aktuellen Spotify-Songs."
+    },
+    "cover": {
+      "name": "Song-Cover",
+      "description": "Albumcover des aktuellen Spotify-Songs."
+    },
+    "title": {
+      "name": "Songtitel",
+      "description": "Titel (und Künstler) des aktuellen Spotify-Songs."
+    },
+    "requests": {
+      "name": "Songwünsche",
+      "description": "Die nächsten Songwünsche in der Warteschlange."
+    }
+  },
+  "group": {
+    "look": "Aussehen",
+    "layout": "Aufbau",
+    "behaviour": "Verhalten"
+  },
+  "setting": {
+    "font": "Schriftart",
+    "size": "Schriftgröße",
+    "color": "Textfarbe",
+    "accent": "Akzentfarbe",
+    "background": "Hintergrund",
+    "radius": "Eckenradius",
+    "pausedOpacity": "Deckkraft bei Pause (0 = ausgeblendet)",
+    "showProgress": "Fortschrittsbalken",
+    "showRequester": "Wünschender",
+    "showArtist": "Künstler",
+    "coverSize": "Cover-Größe"
+  },
+  "type": {
+    "spotify_now_playing": "Läuft gerade",
+    "spotify_cover": "Song-Cover",
+    "spotify_title": "Songtitel",
+    "spotify_requests": "Songwünsche"
+  }
+}

@@ -1,0 +1,65 @@
+# vspark_spotify
+
+Spotify plugin for [vspark](https://github.com/fennsorenn/vspark):
+
+- **Account** — connect a Spotify account per project (Authorization Code with
+  PKCE; each streamer registers their own Spotify app, no client secret).
+- **Layers** — *Now playing* (cover, title, artist, progress, requester),
+  *Song cover*, *Song title*, *Song requests*. Feed-layer composites, so they
+  work in the editor, the output window, OBS and for remote peers.
+- **Actions** — Spotify responses for every Action with a response (Hotkey, Chat
+  keyword, Keyword combo, Redemption, Named trigger); a **Song request** Action
+  started by chat command, channel points or a named trigger; a **Spotify chat
+  command** Action for `!song`, `!wrongsong`, `!srremove`, `!queue`, `!skip`.
+- **Nodes** — now playing (values + change events), play / pause / toggle / next
+  / previous / volume / like, search, playlist add / remove, and the request
+  queue (add, remove, skip, clear, list).
+- **Managed request queue** — requests wait in vspark and the next one is handed
+  to Spotify shortly before the current track ends, so requests can still be
+  removed (Spotify's own queue cannot be edited). Rules: per-user limit, max
+  song length, queue length, explicit filter, blocklist; global and per-user
+  cooldowns.
+
+Design: vspark `dev-notes/plans/spotify-plugin.md`.
+
+> **Status: draft, runs on vspark's plugin host** (plugin-system phases 1–4, plus the
+> `<Progress>` feed helper). Load it for development with config.json
+> `plugins.dev: ["/path/to/vspark_spotify/dist"]`, or release it and add it to
+> vspark's `plugins/registry.json`. Not yet run against the live Spotify API.
+> `sdk-preview/` is a copy of `@vspark/plugin-sdk` 0.1.0 until it is on npm.
+
+## Layout
+
+```
+src/core/      SDK-independent logic (unit-tested): API client, track mapping,
+               query parsing, playback diff + poll cadence, managed queue, replies
+src/backend/   activate(): account provider, per-project SpotifyService, nodes
+src/shared/    response types, Action kinds, composite types + feed templates
+locales/       en, de
+help/          en, de
+test/          Vitest; test/fakeSdk.ts mirrors vspark's Action template helpers
+```
+
+## To verify against the live Spotify API
+
+Written from knowledge of the Web API, not yet run against it:
+
+- endpoint paths for saving a track (`PUT /me/tracks`) and playlist items
+  (`/playlists/{id}/tracks`) — Spotify has been renaming library / playlist
+  endpoints;
+- redirect URI rules (`http://127.0.0.1:<port>` allowed, `localhost` not);
+- development-mode limits for apps the streamer registers;
+- error `reason` values (`PREMIUM_REQUIRED`, `NO_ACTIVE_DEVICE`).
+
+## Not in v1
+
+- Song requests from other platforms' links (YouTube, Apple Music) — out of
+  scope for now.
+- Direct / playlist queue modes (managed queue only).
+- "Show for N seconds after a track change" layer behaviour, 3D layer variants.
+- A request-queue management panel in the editor (reorder / remove by click).
+
+## Scripts
+
+`pnpm lint`, `pnpm test`, `pnpm build`, `pnpm dev`, `pnpm package` — see the
+template README. Release: tag `v<version>` matching `plugin.json`.

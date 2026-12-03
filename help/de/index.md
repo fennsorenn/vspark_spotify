@@ -1,0 +1,76 @@
+# Spotify
+
+Zeige, was auf Spotify läuft, steuere die Wiedergabe über Aktionen und Graphen
+und lass Zuschauer Songs wünschen.
+
+## Konto verbinden {#account}
+
+Öffne **Konten** und füge **Spotify** hinzu. Spotify lässt Apps nur über eine
+selbst registrierte App auf Konten zugreifen:
+
+1. Gehe auf developer.spotify.com/dashboard und lege eine App an (beliebiger
+   Name).
+2. Trage die im Dialog angezeigte Redirect-URI unter **Redirect URIs** ein. Sie
+   beginnt mit `http://127.0.0.1:` – `localhost` akzeptiert Spotify nicht.
+3. Kopiere die **Client-ID** in den Dialog und klicke auf **Verbinden**.
+
+Den aktuellen Song anzeigen geht mit jedem Konto. Wiedergabesteuerung und
+Songwünsche brauchen **Spotify Premium**, und Spotify muss auf einem Gerät
+geöffnet sein.
+
+Konten gehören zu einem Projekt, wie Twitch-Konten. Jedes Projekt nutzt ein
+Spotify-Konto.
+
+## Ebenen {#layers}
+
+Aus der Ebenen-Palette:
+
+- **Läuft gerade** – Cover, Titel, Künstler, Fortschrittsbalken und wer den
+  Song gewünscht hat.
+- **Song-Cover** – nur das Albumcover.
+- **Songtitel** – nur der Titel, wahlweise mit Künstler.
+- **Songwünsche** – die nächsten Wünsche in der Warteschlange.
+
+Alle können bei pausierter Wiedergabe ausgeblendet werden (**Deckkraft bei
+Pause**; 0 blendet sie aus).
+
+## Wiedergabe steuern {#control}
+
+Jede Aktion mit Reaktion (Hotkey, Chat-Stichwort, Stichwort-Combo, Einlösung,
+Benannter Trigger) bietet Spotify-Reaktionen an: Wiedergabe / Pause, nächster
+und vorheriger Titel, Lautstärke, Liken, zur Playlist hinzufügen, Überspringen
+und Wünsche leeren. In Graphen gibt es dasselbe als **Spotify**-Knoten.
+
+## Songwünsche {#requests}
+
+Lege eine Aktion **Songwunsch** an. Sie kann durch einen Chat-Befehl (`!sr
+Songname` oder ein Spotify-Link), eine Kanalpunkte-Belohnung (die Nachricht des
+Zuschauers ist der Song) oder einen benannten Trigger ausgelöst werden.
+
+Wünsche warten in vsparks eigener Warteschlange. Kurz bevor der aktuelle Song
+endet, wird der nächste Wunsch an Spotify übergeben. Bis dahin kann er noch
+entfernt werden – deshalb landen Wünsche nicht sofort in Spotifys Warteschlange
+(Spotify kann keine Songs aus seiner Warteschlange entfernen).
+
+Einstellbare Regeln: Wünsche pro Zuschauer, maximale Songlänge, Länge der
+Warteschlange, explizite Songs, eine Sperrliste, eine Abklingzeit für alle und
+eine pro Zuschauer sowie wer den Befehl nutzen darf.
+
+## Chat-Befehle {#chat-commands}
+
+Die Aktion **Spotify-Chat-Befehl** deckt ab:
+
+| Befehl (Standard) | Was er tut |
+|---|---|
+| `!song` | Antwortet mit dem aktuellen Song |
+| `!wrongsong` | Entfernt den letzten Wunsch des Zuschauers |
+| `!srremove 3` | Entfernt Wunsch Nummer 3 (Mods) |
+| `!queue` | Listet die nächsten Wünsche |
+| `!skip` | Überspringt den aktuellen Song (Mods) |
+
+## Fehlerbehebung {#troubleshooting}
+
+- **„Spotify Premium is required"** – die Wiedergabesteuerung braucht Premium.
+- **„Spotify is not playing on any device"** – öffne Spotify, starte einmal
+  die Wiedergabe und versuche es erneut.
+- **Konto zeigt „Neu anmelden"** – klicke in den Konten auf **Neu verbinden**.
