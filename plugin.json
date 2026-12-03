@@ -9,7 +9,7 @@
     "de": "Spotify verbinden: aktuellen Song im Stream zeigen, Wiedergabe per Hotkey, Chat und Trigger steuern und Songwünsche über eine moderierte Warteschlange annehmen."
   },
   "author": "vspark",
-  "homepage": "https://github.com/<owner>/vspark_spotify",
+  "homepage": "https://github.com/fennsorenn/vspark_spotify",
   "entries": { "backend": "backend.mjs", "shared": "shared.mjs" },
   "network": ["api.spotify.com", "accounts.spotify.com", "i.scdn.co"]
 }
