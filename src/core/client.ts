@@ -95,7 +95,14 @@ export class SpotifyClient {
       }
       if (res.status === 204) return null;
       const text = await res.text();
-      const json = text ? (JSON.parse(text) as unknown) : null;
+      // Some write endpoints answer 200 with a non-JSON body (add-to-queue
+      // returns a bare id), so a body that does not parse is not a failure.
+      let json: unknown = null;
+      try {
+        json = text ? (JSON.parse(text) as unknown) : null;
+      } catch {
+        json = null;
+      }
       if (!res.ok) {
         const err = (json as { error?: { message?: string; reason?: string } } | null)?.error;
         throw new SpotifyApiError(res.status, err?.reason ?? '', err?.message ?? `Spotify ${method} ${path}: ${res.status}`);

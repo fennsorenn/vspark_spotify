@@ -32,6 +32,17 @@ describe('SpotifyClient', () => {
     expect(await client.player()).toBeNull();
   });
 
+  it('treats a 200 with a non-JSON body as success (add-to-queue)', async () => {
+    const { client, calls } = setup([new Response('mCubbGl_RF1x', { status: 200 })]);
+    await expect(client.addToQueue('spotify:track:abc')).resolves.toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('still reports an error status whose body is not JSON', async () => {
+    const { client } = setup([new Response('Bad gateway', { status: 502 })]);
+    await expect(client.addToQueue('spotify:track:abc')).rejects.toBeInstanceOf(SpotifyApiError);
+  });
+
   it('refreshes once on 401 and retries with the new token', async () => {
     const { client, calls, invalidate } = setup([jsonResponse(401, { error: { status: 401 } }), jsonResponse(200, { id: 'me' })]);
     expect(await client.me()).toEqual({ id: 'me' });
