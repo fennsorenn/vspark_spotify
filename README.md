@@ -26,7 +26,6 @@ Design: vspark `dev-notes/plans/spotify-plugin.md`.
 > `<Progress>` feed helper). Load it for development with config.json
 > `plugins.dev: ["/path/to/vspark_spotify/dist"]`, or release it and add it to
 > vspark's `plugins/registry.json`. Not yet run against the live Spotify API.
-> `sdk-preview/` is a copy of `@vspark/plugin-sdk` 0.1.0 until it is on npm.
 
 ## Layout
 

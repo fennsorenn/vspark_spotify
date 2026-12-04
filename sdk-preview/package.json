@@ -1,9 +1,0 @@
-{
-  "name": "@vspark/plugin-sdk",
-  "version": "0.1.0",
-  "description": "Copy of @vspark/plugin-sdk 0.1.0 (types only) until it is published to npm.",
-  "types": "index.d.ts",
-  "files": [
-    "index.d.ts"
-  ]
-}
