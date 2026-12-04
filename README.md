@@ -9,8 +9,9 @@ Spotify plugin for [vspark](https://github.com/fennsorenn/vspark):
   work in the editor, the output window, OBS and for remote peers.
 - **Actions** — Spotify responses for every Action with a response (Hotkey, Chat
   keyword, Keyword combo, Redemption, Named trigger); a **Song request** Action
-  started by chat command, channel points or a named trigger; a **Spotify chat
-  command** Action for `!song`, `!wrongsong`, `!srremove`, `!queue`, `!skip`.
+  started by chat command, channel points or a named trigger; one Action per
+  queue command — **Current song** (`!song`), **Wrong song** (`!wrongsong`),
+  **Remove request** (`!srremove`), **Show queue** (`!queue`), **Skip song** (`!skip`).
 - **Nodes** — now playing (values + change events), play / pause / toggle / next
   / previous / volume / like, search, playlist add / remove, and the request
   queue (add, remove, skip, clear, list).

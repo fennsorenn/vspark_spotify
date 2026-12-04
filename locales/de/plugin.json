@@ -89,7 +89,6 @@
     }
   },
   "chatCommand": {
-    "operation": "Was er tut",
     "queueLimit": "Anzahl Einträge",
     "reply": "Antwort",
     "replyFail": "Antwort, wenn nichts entfernt wurde",
@@ -112,9 +111,25 @@
       "label": "Songwunsch",
       "description": "Zuschauer wünschen sich Songs per Chat-Befehl, Kanalpunkten oder Trigger; die Wünsche warten in einer moderierten Warteschlange."
     },
-    "spotify_chat_command": {
-      "label": "Spotify-Chat-Befehl",
-      "description": "!song, !wrongsong, !queue, !skip und Wünsche entfernen."
+    "spotify_current_song": {
+      "label": "Aktueller Song",
+      "description": "Antwortet im Chat mit dem laufenden Song (!song)."
+    },
+    "spotify_wrong_song": {
+      "label": "Falscher Song",
+      "description": "Entfernt den eigenen letzten Wunsch des Chatters (!wrongsong)."
+    },
+    "spotify_remove_request": {
+      "label": "Wunsch entfernen",
+      "description": "Entfernt den Wunsch an einer Position der Warteschlange (!srremove 3, Mods)."
+    },
+    "spotify_show_queue": {
+      "label": "Warteschlange zeigen",
+      "description": "Listet die nächsten Wünsche im Chat (!queue)."
+    },
+    "spotify_skip": {
+      "label": "Song überspringen",
+      "description": "Überspringt den aktuellen Song; der nächste Wunsch läuft (!skip, Mods)."
     }
   },
   "starterSet": "Songwunsch-Befehle hinzufügen",

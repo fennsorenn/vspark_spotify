@@ -61,15 +61,16 @@ may use the command.
 
 ## Chat commands {#chat-commands}
 
-The **Spotify chat command** action covers:
+Each command is its own action — add the ones you want from the **Spotify** tab
+in the action drawer:
 
-| Command (default) | What it does |
-|---|---|
-| `!song` | Replies with the current song |
-| `!wrongsong` | Removes the viewer's last request |
-| `!srremove 3` | Removes request number 3 (mods) |
-| `!queue` | Lists the next requests |
-| `!skip` | Skips the current song (mods) |
+| Action | Command (default) | What it does |
+|---|---|---|
+| **Current song** | `!song` | Replies with the current song |
+| **Wrong song** | `!wrongsong` | Removes the viewer's last request |
+| **Remove request** | `!srremove 3` | Removes request number 3 (mods) |
+| **Show queue** | `!queue` | Lists the next requests |
+| **Skip song** | `!skip` | Skips the current song (mods) |
 
 ## Troubleshooting {#troubleshooting}
 

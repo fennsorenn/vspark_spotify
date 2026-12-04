@@ -89,7 +89,6 @@
     }
   },
   "chatCommand": {
-    "operation": "What it does",
     "queueLimit": "Entries to list",
     "reply": "Reply",
     "replyFail": "Reply when nothing was removed",
@@ -112,9 +111,25 @@
       "label": "Song request",
       "description": "Viewers request songs by chat command, channel points or a trigger; they wait in a moderated queue."
     },
-    "spotify_chat_command": {
-      "label": "Spotify chat command",
-      "description": "!song, !wrongsong, !queue, !skip and removing requests."
+    "spotify_current_song": {
+      "label": "Current song",
+      "description": "Replies in chat with the song that is playing (!song)."
+    },
+    "spotify_wrong_song": {
+      "label": "Wrong song",
+      "description": "Removes the chatter's own last request (!wrongsong)."
+    },
+    "spotify_remove_request": {
+      "label": "Remove request",
+      "description": "Removes the request at a position in the queue (!srremove 3, mods)."
+    },
+    "spotify_show_queue": {
+      "label": "Show queue",
+      "description": "Lists the upcoming requests in chat (!queue)."
+    },
+    "spotify_skip": {
+      "label": "Skip song",
+      "description": "Skips the current song; the next request plays (!skip, mods)."
     }
   },
   "starterSet": "Add song request commands",

@@ -1,6 +1,6 @@
 import type { ActionKindDef, ActionSettings } from '@vspark/plugin-sdk';
 import { describe, expect, it } from 'vitest';
-import { chatCommandKind, OPERATIONS } from '../src/shared/actions/chatCommand.js';
+import { COMMAND_KINDS, commandKind, OPERATIONS } from '../src/shared/actions/commands.js';
 import { songRequestKind } from '../src/shared/actions/songRequest.js';
 import shared from '../src/shared/index.js';
 import { fakeActions } from './fakeSdk.js';
@@ -52,17 +52,26 @@ describe('song request kind', () => {
   });
 });
 
-describe('spotify chat command kind', () => {
-  const kind = chatCommandKind(fakeActions);
+describe('spotify chat command kinds (one per command)', () => {
   for (const operation of OPERATIONS) {
     it(`builds a valid graph for ${operation}`, () => {
-      checkTemplate(kind, kind.normalize({ operation }));
+      const kind = commandKind(fakeActions, operation);
+      expect(kind.kind).toBe(COMMAND_KINDS[operation].kind);
+      checkTemplate(kind, kind.normalize({}));
     });
   }
   it('defaults mod-only for remove and skip', () => {
-    expect(kind.normalize({ operation: 'skip' }).minRank).toBe('mod');
-    expect(kind.normalize({ operation: 'remove' }).minRank).toBe('mod');
-    expect(kind.normalize({ operation: 'wrong_song' })).toMatchObject({ minRank: 'everyone', command: 'wrongsong' });
+    expect(commandKind(fakeActions, 'skip').normalize({}).minRank).toBe('mod');
+    expect(commandKind(fakeActions, 'remove').normalize({}).minRank).toBe('mod');
+    expect(commandKind(fakeActions, 'wrong_song').normalize({})).toMatchObject({ minRank: 'everyone', command: 'wrongsong' });
+  });
+  it('only shows the fields a command uses', () => {
+    const paths = (op: (typeof OPERATIONS)[number]) => commandKind(fakeActions, op).form!.map((f) => f.path);
+    expect(paths('queue')).toContain('queueLimit');
+    expect(paths('skip')).not.toContain('queueLimit');
+    expect(paths('wrong_song')).toContain('replyFail');
+    expect(paths('current_song')).not.toContain('replyFail');
+    expect(paths('current_song')).not.toContain('operation');
   });
 });
 

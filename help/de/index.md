@@ -64,15 +64,16 @@ eine pro Zuschauer sowie wer den Befehl nutzen darf.
 
 ## Chat-Befehle {#chat-commands}
 
-Die Aktion **Spotify-Chat-Befehl** deckt ab:
+Jeder Befehl ist eine eigene Aktion – füge die gewünschten über den Tab
+**Spotify** im Aktionsbereich hinzu:
 
-| Befehl (Standard) | Was er tut |
-|---|---|
-| `!song` | Antwortet mit dem aktuellen Song |
-| `!wrongsong` | Entfernt den letzten Wunsch des Zuschauers |
-| `!srremove 3` | Entfernt Wunsch Nummer 3 (Mods) |
-| `!queue` | Listet die nächsten Wünsche |
-| `!skip` | Überspringt den aktuellen Song (Mods) |
+| Aktion | Befehl (Standard) | Was er tut |
+|---|---|---|
+| **Aktueller Song** | `!song` | Antwortet mit dem aktuellen Song |
+| **Falscher Song** | `!wrongsong` | Entfernt den letzten Wunsch des Zuschauers |
+| **Wunsch entfernen** | `!srremove 3` | Entfernt Wunsch Nummer 3 (Mods) |
+| **Warteschlange zeigen** | `!queue` | Listet die nächsten Wünsche |
+| **Song überspringen** | `!skip` | Überspringt den aktuellen Song (Mods) |
 
 ## Fehlerbehebung {#troubleshooting}
 
