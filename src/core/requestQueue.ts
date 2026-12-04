@@ -4,9 +4,11 @@ import type { SpotifyTrack } from './types.js';
 /**
  * The managed request queue (decided: user, 2026-11-26).
  *
- * Spotify's own queue cannot be edited except by appending, so requests wait
- * here and only the next one is handed to Spotify shortly before the current
- * track ends. Until then a request can be removed or reordered.
+ * Spotify's Web API can only read its queue and append to it, so requests wait
+ * here and exactly one is kept handed off to Spotify ahead of time ("one song
+ * ahead", decided: user, 2026-12-04). A waiting request can be removed or
+ * reordered; a handed-off one can only be cancelled — the service then skips
+ * it when it comes up and hands off the next request right away.
  */
 
 export interface RequestEntry {
@@ -24,7 +26,15 @@ export interface RequestEntry {
   requestedAt: number;
   /** Set once pushed to Spotify's queue; it can no longer be removed there. */
   handedOffAt?: number;
+  /** Fallback deadline (epoch ms) by which a handed-off request should have
+   *  started; used only when Spotify's queue cannot be read. */
+  expectedBy?: number;
+  /** Removed after hand-off: skipped when it comes up instead of played. */
+  cancelledAt?: number;
 }
+
+/** Fallback for handed-off entries persisted without `expectedBy`. */
+const LEGACY_STALE_MS = 30 * 60_000;
 
 export interface QueueRules {
   /** Pending requests per user; 0 = unlimited. */
@@ -94,24 +104,37 @@ export class RequestQueue {
   private seq = 0;
 
   constructor(initial: RequestEntry[] = [], private readonly onChange: (items: RequestEntry[]) => void = () => {}) {
-    this.items = [...initial];
+    // Handed-off entries first (in Spotify's order), then the waiting ones.
+    this.items = [...initial.filter((e) => e.handedOffAt !== undefined), ...initial.filter((e) => e.handedOffAt === undefined)];
   }
 
-  /** Pending (not yet handed off) first, in play order. */
+  /** Everything tracked: handed-off entries (incl. cancelled) first, then waiting ones. */
   list(): readonly RequestEntry[] {
     return this.items;
   }
 
+  /** Waiting requests, not yet handed off. */
   pending(): RequestEntry[] {
     return this.items.filter((e) => e.handedOffAt === undefined);
+  }
+
+  /** Handed off to Spotify, in the order Spotify will play them (incl. cancelled). */
+  handedOff(): RequestEntry[] {
+    return this.items.filter((e) => e.handedOffAt !== undefined);
+  }
+
+  /** What viewers see as the request queue: the locked-in request (handed off,
+   *  not cancelled) first, then the waiting ones. Positions refer to this list. */
+  upcoming(): RequestEntry[] {
+    return this.items.filter((e) => e.cancelledAt === undefined);
   }
 
   /** Check the rules and append. `currentUri` rejects requesting what plays now. */
   add(track: SpotifyTrack, requestedBy: string, rules: QueueRules, now: number, currentUri = ''): AddResult {
     const userKey = requestedBy.trim().toLowerCase();
-    const pending = this.pending();
-    if (rules.maxQueueLength && pending.length >= rules.maxQueueLength) return { ok: false, reason: 'queue_full' };
-    if (rules.maxPerUser && userKey && pending.filter((e) => e.userKey === userKey).length >= rules.maxPerUser)
+    const upcoming = this.upcoming();
+    if (rules.maxQueueLength && upcoming.length >= rules.maxQueueLength) return { ok: false, reason: 'queue_full' };
+    if (rules.maxPerUser && userKey && upcoming.filter((e) => e.userKey === userKey).length >= rules.maxPerUser)
       return { ok: false, reason: 'user_limit' };
     if (rules.maxLengthSec && track.duration_ms > rules.maxLengthSec * 1000) return { ok: false, reason: 'too_long' };
     if (rules.blockExplicit && track.explicit) return { ok: false, reason: 'explicit' };
@@ -134,73 +157,121 @@ export class RequestQueue {
     };
     this.items.push(entry);
     this.changed();
-    return { ok: true, entry, position: this.pending().length };
+    return { ok: true, entry, position: this.upcoming().length };
   }
 
-  /** `!wrongsong`: the user's most recent request that is still removable. */
-  removeLastOf(user: string): RequestEntry | undefined {
+  /** `!wrongsong`: the user's most recent request — removed while waiting,
+   *  cancelled once handed off. */
+  removeLastOf(user: string, now = Date.now()): RequestEntry | undefined {
     const key = user.trim().toLowerCase();
     for (let i = this.items.length - 1; i >= 0; i--) {
       const e = this.items[i]!;
-      if (e.userKey === key && e.handedOffAt === undefined) return this.removeAt(i);
+      if (e.userKey === key && e.cancelledAt === undefined) return this.removeId(e.id, now);
     }
     return undefined;
   }
 
-  /** 1-based position among pending requests (what `!queue` shows). */
-  removePosition(position: number): RequestEntry | undefined {
-    const target = this.pending()[position - 1];
-    return target ? this.removeId(target.id) : undefined;
+  /** 1-based position in `upcoming()` (what `!queue` shows). */
+  removePosition(position: number, now = Date.now()): RequestEntry | undefined {
+    const target = this.upcoming()[position - 1];
+    return target ? this.removeId(target.id, now) : undefined;
   }
 
-  removeId(id: string): RequestEntry | undefined {
-    const i = this.items.findIndex((e) => e.id === id && e.handedOffAt === undefined);
-    return i >= 0 ? this.removeAt(i) : undefined;
+  /** Remove a waiting request, or cancel a handed-off one. */
+  removeId(id: string, now = Date.now()): RequestEntry | undefined {
+    const i = this.items.findIndex((e) => e.id === id && e.cancelledAt === undefined);
+    if (i < 0) return undefined;
+    const e = this.items[i]!;
+    if (e.handedOffAt === undefined) return this.removeAt(i);
+    e.cancelledAt = now;
+    this.changed();
+    return e;
   }
 
+  /** Reorder a waiting request (position among waiting requests). */
   move(id: string, toPosition: number): boolean {
     const pending = this.pending();
     const from = pending.findIndex((e) => e.id === id);
     if (from < 0) return false;
     const [e] = pending.splice(from, 1);
     pending.splice(Math.max(0, Math.min(pending.length, toPosition - 1)), 0, e!);
-    this.items = [...this.items.filter((x) => x.handedOffAt !== undefined), ...pending];
+    this.items = [...this.handedOff(), ...pending];
     this.changed();
     return true;
   }
 
-  clear(): number {
-    const n = this.pending().length;
+  /** Remove every waiting request and cancel the locked-in one. Returns how many. */
+  clear(now = Date.now()): number {
+    const upcoming = this.upcoming();
+    for (const e of upcoming) if (e.handedOffAt !== undefined) e.cancelledAt = now;
     this.items = this.items.filter((e) => e.handedOffAt !== undefined);
+    if (upcoming.length) this.changed();
+    return upcoming.length;
+  }
+
+  /** The request to hand to Spotify now: the first waiting one, while no
+   *  live (uncancelled) request is handed off. */
+  nextToHandOff(): RequestEntry | undefined {
+    if (this.items.some((e) => e.handedOffAt !== undefined && e.cancelledAt === undefined)) return undefined;
+    return this.pending()[0];
+  }
+
+  markHandedOff(id: string, now: number, expectedBy?: number): void {
+    const i = this.items.findIndex((x) => x.id === id && x.handedOffAt === undefined);
+    if (i < 0) return;
+    const [e] = this.items.splice(i, 1);
+    e!.handedOffAt = now;
+    if (expectedBy !== undefined) e!.expectedBy = expectedBy;
+    // Keep handed-off entries in Spotify's order, ahead of the waiting ones.
+    this.items.splice(this.handedOff().length, 0, e!);
+    this.changed();
+  }
+
+  /** Sum of the durations of everything handed off (Spotify plays them first). */
+  handedOffDurationMs(): number {
+    return this.handedOff().reduce((n, e) => n + e.durationMs, 0);
+  }
+
+  /** The playing track changed to `uri`. If it is a handed-off request, that
+   *  entry leaves the list (`cancelled` says to skip it), and handed-off
+   *  entries queued before it are dropped — Spotify plays its queue in order,
+   *  so they were skipped or removed there. */
+  onTrackChanged(uri: string): { entry: RequestEntry; cancelled: boolean } | undefined {
+    const handed = this.handedOff();
+    const i = handed.findIndex((e) => e.trackUri === uri);
+    if (i < 0) return undefined;
+    const entry = handed[i]!;
+    const gone = new Set(handed.slice(0, i + 1));
+    this.items = this.items.filter((e) => !gone.has(e));
+    this.changed();
+    return { entry, cancelled: entry.cancelledAt !== undefined };
+  }
+
+  /** Drop handed-off entries Spotify no longer has (cleared or removed in the
+   *  Spotify app). `present` are the URIs in Spotify's queue reply. */
+  keepOnly(present: ReadonlySet<string>): number {
+    const before = this.items.length;
+    this.items = this.items.filter((e) => e.handedOffAt === undefined || present.has(e.trackUri));
+    const n = before - this.items.length;
     if (n) this.changed();
     return n;
   }
 
-  /** The request to push to Spotify now, if any. Only one is handed off at a time. */
-  nextToHandOff(): RequestEntry | undefined {
-    if (this.items.some((e) => e.handedOffAt !== undefined)) return undefined;
-    return this.items[0];
-  }
-
-  markHandedOff(id: string, now: number): void {
-    const e = this.items.find((x) => x.id === id);
-    if (e && e.handedOffAt === undefined) {
-      e.handedOffAt = now;
-      this.changed();
-    }
-  }
-
-  /** The track changed: if it is a handed-off request, it is now playing and
-   *  leaves the list. Returns the entry so the requester can be shown. A
-   *  handed-off entry that has not played within `staleMs` is dropped (the
-   *  streamer switched context; it may still be in Spotify's queue). */
-  onTrackStarted(uri: string, now: number, staleMs = 30 * 60_000): RequestEntry | undefined {
-    const i = this.items.findIndex((e) => e.handedOffAt !== undefined && e.trackUri === uri);
-    const started = i >= 0 ? this.items.splice(i, 1)[0] : undefined;
+  /** Fallback when Spotify's queue cannot be read: drop handed-off entries
+   *  past their expected start. */
+  dropExpired(now: number): number {
     const before = this.items.length;
-    this.items = this.items.filter((e) => e.handedOffAt === undefined || now - e.handedOffAt < staleMs);
-    if (started || this.items.length !== before) this.changed();
-    return started;
+    this.items = this.items.filter(
+      (e) => e.handedOffAt === undefined || now <= (e.expectedBy ?? e.handedOffAt + LEGACY_STALE_MS)
+    );
+    const n = before - this.items.length;
+    if (n) this.changed();
+    return n;
+  }
+
+  /** The next handed-off entry to come up is a cancelled one (poll faster to skip it). */
+  cancelledIsNext(): boolean {
+    return this.handedOff()[0]?.cancelledAt !== undefined;
   }
 
   private removeAt(i: number): RequestEntry {
@@ -212,11 +283,4 @@ export class RequestQueue {
   private changed() {
     this.onChange(this.items);
   }
-}
-
-/** Whether to push the next request now: the current track ends within
- *  `leadMs`, and nothing is already handed off. */
-export function shouldHandOff(remaining: number, leadMs: number, queue: RequestQueue): RequestEntry | undefined {
-  if (remaining > leadMs) return undefined;
-  return queue.nextToHandOff();
 }

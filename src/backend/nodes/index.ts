@@ -360,9 +360,9 @@ export function createNodes(sdk: BackendSdk, env: NodeEnv): SignalNodeClass[] {
     }
   }
 
-  const RequestSkip = control(K.requestSkip, 'Spotify: Skip (requests)', 'Skips the current track; the next song request is handed to Spotify first so it plays next.', (_c, svc) => svc.skip());
+  const RequestSkip = control(K.requestSkip, 'Spotify: Skip (requests)', 'Skips the current track; the next song request (normally already in Spotify\'s queue) plays next.', (_c, svc) => svc.skip());
 
-  @SignalNode({ label: 'Spotify: Clear Requests', description: 'Removes every pending song request.', tags: TAGS, color: COLOR })
+  @SignalNode({ label: 'Spotify: Clear Requests', description: 'Removes every waiting song request; the one already handed to Spotify is skipped when it comes up.', tags: TAGS, color: COLOR })
   class RequestClear extends SpotifyNode {
     static readonly kind = K.requestClear;
     @eventOut('done', 'Trigger') done!: Emitter<void>;
@@ -378,7 +378,8 @@ export function createNodes(sdk: BackendSdk, env: NodeEnv): SignalNodeClass[] {
   class Queue extends SpotifyNode {
     static readonly kind = K.queue;
     @valueIn('limit', 'Float') limit!: () => number | undefined;
-    private pending = () => this.service()?.queue.pending() ?? [];
+    /** The locked-in request (already in Spotify's queue) first, then waiting ones. */
+    private pending = () => this.service()?.queue.upcoming() ?? [];
     @valueOut('count', 'Float') count = () => this.pending().length;
     @valueOut('next', 'String') next = () => {
       const e = this.pending()[0];

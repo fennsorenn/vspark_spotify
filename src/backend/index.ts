@@ -17,8 +17,7 @@ const factory: BackendFactory = (sdk) => {
 
   function startProject(projectId: string) {
     if (!ctx || services.has(projectId)) return;
-    const handOffLeadMs = Number(ctx.config.handOffLeadMs ?? 8000);
-    const svc = new SpotifyService(ctx, sdk.fetch, projectId, { handOffLeadMs });
+    const svc = new SpotifyService(ctx, sdk.fetch, projectId);
     services.set(projectId, svc);
     svc.start();
   }

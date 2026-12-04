@@ -44,10 +44,16 @@ Add a **Song request** action. It can be started by a chat command (`!sr song
 name` or a Spotify link), a channel point reward (the viewer's message is the
 song) or a named trigger.
 
-Requests wait in vspark's own queue. Shortly before the current song ends, the
-next request is handed to Spotify. Until then it can still be removed — that is
-why requests are not added to Spotify's queue straight away (Spotify cannot
-remove songs from its queue).
+Requests wait in vspark's own queue, and the next one is always already handed
+to Spotify, so it plays straight after the current song. Spotify cannot remove
+songs from its queue, so only one request is handed over at a time; the others
+can be removed or reordered freely.
+
+If the request that is already in Spotify's queue is removed (`!wrongsong`, a
+mod, or clearing the requests), vspark skips it the moment it starts — you may
+hear it for about a second — and the request after it plays instead. If you
+clear or edit Spotify's queue in the Spotify app, vspark notices at the next
+song change and hands over the next request.
 
 Rules you can set: requests per viewer, maximum song length, queue length,
 explicit songs, a blocklist, a cooldown for everyone and one per viewer, and who

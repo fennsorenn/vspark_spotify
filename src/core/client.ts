@@ -126,6 +126,11 @@ export class SpotifyClient {
     });
     return res?.tracks.items[0] ?? null;
   }
+  /** Spotify's queue: queued items followed by upcoming context items (only
+   *  the next ~20). Read-only — the API cannot remove or reorder entries. */
+  queue() {
+    return this.request<{ currently_playing: { uri: string } | null; queue: { uri: string }[] }>('GET', '/me/player/queue');
+  }
   addToQueue(uri: string) {
     return this.request<void>('POST', '/me/player/queue', { query: { uri } });
   }

@@ -47,10 +47,16 @@ Lege eine Aktion **Songwunsch** an. Sie kann durch einen Chat-Befehl (`!sr
 Songname` oder ein Spotify-Link), eine Kanalpunkte-Belohnung (die Nachricht des
 Zuschauers ist der Song) oder einen benannten Trigger ausgelöst werden.
 
-Wünsche warten in vsparks eigener Warteschlange. Kurz bevor der aktuelle Song
-endet, wird der nächste Wunsch an Spotify übergeben. Bis dahin kann er noch
-entfernt werden – deshalb landen Wünsche nicht sofort in Spotifys Warteschlange
-(Spotify kann keine Songs aus seiner Warteschlange entfernen).
+Wünsche warten in vsparks eigener Warteschlange, und der nächste ist immer
+schon an Spotify übergeben, damit er direkt nach dem aktuellen Song läuft.
+Spotify kann keine Songs aus seiner Warteschlange entfernen, deshalb wird immer
+nur ein Wunsch übergeben; alle anderen lassen sich frei entfernen und umsortieren.
+
+Wird der Wunsch entfernt, der schon in Spotifys Warteschlange steht
+(`!wrongsong`, ein Mod oder „Wünsche leeren“), überspringt vspark ihn, sobald er
+startet – er ist dann etwa eine Sekunde zu hören – und der Wunsch danach läuft
+stattdessen. Leerst oder änderst du Spotifys Warteschlange in der Spotify-App,
+merkt vspark das beim nächsten Songwechsel und übergibt den nächsten Wunsch.
 
 Einstellbare Regeln: Wünsche pro Zuschauer, maximale Songlänge, Länge der
 Warteschlange, explizite Songs, eine Sperrliste, eine Abklingzeit für alle und

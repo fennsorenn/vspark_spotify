@@ -14,9 +14,11 @@ Spotify plugin for [vspark](https://github.com/fennsorenn/vspark):
 - **Nodes** — now playing (values + change events), play / pause / toggle / next
   / previous / volume / like, search, playlist add / remove, and the request
   queue (add, remove, skip, clear, list).
-- **Managed request queue** — requests wait in vspark and the next one is handed
-  to Spotify shortly before the current track ends, so requests can still be
-  removed (Spotify's own queue cannot be edited). Rules: per-user limit, max
+- **Managed request queue** — requests wait in vspark and exactly one is kept
+  handed off to Spotify ahead ("one song ahead"; Spotify's queue can only be
+  read and appended to). Removing that one cancels it: it is skipped when it
+  comes up. Handed-off requests missing from Spotify's queue (cleared in the
+  Spotify app) are dropped at the next track change. Rules: per-user limit, max
   song length, queue length, explicit filter, blocklist; global and per-user
   cooldowns.
 

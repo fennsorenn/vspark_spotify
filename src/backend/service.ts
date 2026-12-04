@@ -4,7 +4,6 @@ import { diffPlayback, nextPollDelay } from '../core/monitor.js';
 import { parseTrackQuery } from '../core/parse.js';
 import {
   RequestQueue,
-  shouldHandOff,
   type QueueRules,
   type RejectReason,
   type RequestEntry,
@@ -13,10 +12,14 @@ import { remainingMs, toNowPlaying } from '../core/track.js';
 import type { NowPlaying, SpotifyTrack } from '../core/types.js';
 import { CONSUMER_KINDS, FIELD, K, PROVIDER } from '../shared/ids.js';
 
-export interface ServiceOptions {
-  /** Hand the next request to Spotify this long before the current track ends. */
-  handOffLeadMs: number;
-}
+/** Slack added to a handed-off request's expected start (fallback expiry). */
+const EXPECT_MARGIN_MS = 60_000;
+/** Poll this fast while a cancelled request is about to come up. */
+const SKIP_POLL_MS = 500;
+/** Window before the end of the current track in which SKIP_POLL_MS applies. */
+const SKIP_WINDOW_MS = 3000;
+/** Don't retry a failed hand-off more often than this. */
+const HANDOFF_RETRY_MS = 30_000;
 
 export type RequestOutcome =
   | { ok: true; entry: RequestEntry; position: number; track: SpotifyTrack; query: string }
@@ -32,20 +35,25 @@ export class SpotifyService {
   readonly queue: RequestQueue;
   private current: NowPlaying | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private stopped = false;
+  /** Until start(): nothing is scheduled (also keeps tests timer-free). */
+  private stopped = true;
   private polling = false;
   private clientFor: { accountId: string; client: SpotifyClient } | undefined;
+  /** Just skipped a cancelled request: poll again quickly for what follows. */
+  private skipped = false;
+  private handOffFailedAt = 0;
 
   constructor(
     private readonly ctx: BackendContext,
     private readonly fetchImpl: typeof fetch,
-    readonly projectId: string,
-    private readonly opts: ServiceOptions
+    readonly projectId: string
   ) {
     const store = ctx.storage.project(projectId);
     this.queue = new RequestQueue(store.get<RequestEntry[]>('requests') ?? [], (items) => {
       store.set('requests', items);
       this.publishRequests();
+      // A removal may have cancelled the locked-in request: hand off the next.
+      if (!this.polling) this.poke();
     });
   }
 
@@ -111,7 +119,7 @@ export class SpotifyService {
       const client = this.wanted() ? this.client() : undefined;
       if (client) {
         await this.pollOnce(client);
-        delay = nextPollDelay(this.current, Date.now());
+        delay = this.pollDelay(Date.now());
       }
     } catch (e) {
       if (!(e instanceof SpotifyApiError && e.status === 429)) this.ctx.log.warn('poll failed:', (e as Error).message);
@@ -122,14 +130,38 @@ export class SpotifyService {
     }
   }
 
+  private pollDelay(now: number): number {
+    if (this.skipped) {
+      this.skipped = false;
+      return SKIP_POLL_MS;
+    }
+    if (this.queue.cancelledIsNext() && remainingMs(this.current, now) <= SKIP_WINDOW_MS) return SKIP_POLL_MS;
+    return nextPollDelay(this.current, now);
+  }
+
   /** Exposed for tests. */
   async pollOnce(client: SpotifyClient): Promise<void> {
     const now = Date.now();
     const player = await client.player();
     let next = toNowPlaying(player, now);
     if (next && next.trackUri !== this.current?.trackUri) {
-      const started = this.queue.onTrackStarted(next.trackUri, now);
-      if (started) next = { ...next, requestedBy: started.requestedBy };
+      const hit = this.queue.onTrackChanged(next.trackUri);
+      if (hit?.cancelled) {
+        // Removed after it was locked in: skip it. Viewers never see it as
+        // "now playing" — `current` stays on the previous track until the
+        // track after it shows up.
+        try {
+          await client.next();
+          this.skipped = true;
+          return;
+        } catch (e) {
+          this.ctx.log.warn(`could not skip removed request "${hit.entry.title}":`, (e as Error).message);
+        }
+      } else if (hit) {
+        next = { ...next, requestedBy: hit.entry.requestedBy };
+      } else if (this.queue.handedOff().length) {
+        await this.verifyHandedOff(client, now);
+      }
     } else if (next && this.current) {
       next = { ...next, requestedBy: this.current.requestedBy };
     }
@@ -142,16 +174,44 @@ export class SpotifyService {
     if (changed) this.ctx.data.publish(this.projectId, { [FIELD.nowPlaying]: next });
     for (const ev of events) this.ctx.logic.routeEvent(this.projectId, K.nowPlaying, 'event', ev);
 
-    const handOff = shouldHandOff(remainingMs(next, now), this.opts.handOffLeadMs, this.queue);
-    if (handOff) await this.handOff(client, handOff);
+    await this.handOffNext(client, now);
   }
 
-  private async handOff(client: SpotifyClient, entry: RequestEntry): Promise<void> {
+  /** An unexpected track started while requests are handed off: drop the ones
+   *  Spotify's queue no longer has (cleared or removed in the Spotify app). */
+  private async verifyHandedOff(client: SpotifyClient, now: number): Promise<void> {
+    try {
+      const q = await client.queue();
+      const present = new Set<string>();
+      if (q?.currently_playing?.uri) present.add(q.currently_playing.uri);
+      for (const item of q?.queue ?? []) present.add(item.uri);
+      this.queue.keepOnly(present);
+    } catch (e) {
+      this.ctx.log.warn('could not read the Spotify queue:', (e as Error).message);
+      this.queue.dropExpired(now);
+    }
+  }
+
+  /** Keep one request handed off ahead ("one song ahead"). Waits while
+   *  Spotify has nothing loaded (no active device to queue on). */
+  private async handOffNext(client: SpotifyClient, now: number): Promise<void> {
+    if (!this.current || now - this.handOffFailedAt < HANDOFF_RETRY_MS) return;
+    const entry = this.queue.nextToHandOff();
+    if (entry) await this.handOff(client, entry, now);
+  }
+
+  private async handOff(client: SpotifyClient, entry: RequestEntry, now: number): Promise<boolean> {
+    const left = this.current ? Math.max(0, this.current.durationMs - this.current.progressMs) : 0;
+    const expectedBy = now + left + this.queue.handedOffDurationMs() + EXPECT_MARGIN_MS;
     try {
       await client.addToQueue(entry.trackUri);
-      this.queue.markHandedOff(entry.id, Date.now());
+      this.queue.markHandedOff(entry.id, now, expectedBy);
+      this.handOffFailedAt = 0;
+      return true;
     } catch (e) {
+      this.handOffFailedAt = now;
       this.ctx.log.warn(`could not hand off "${entry.title}":`, (e as Error).message);
+      return false;
     }
   }
 
@@ -178,20 +238,22 @@ export class SpotifyService {
     return { ok: false, reason: res.reason, track, query };
   }
 
-  /** Skip the current track. In the managed queue the next request goes to
-   *  Spotify first, so the skip lands on it. */
+  /** Skip the current track. A request is normally already handed off, so the
+   *  skip lands on it; if not, the next one is handed off first. */
   async skip(): Promise<void> {
     const client = this.client();
     if (!client) throw new Error('no Spotify account connected');
     const next = this.queue.nextToHandOff();
-    if (next) await this.handOff(client, next);
+    if (next) await this.handOff(client, next, Date.now());
     await client.next();
     this.poke();
   }
 
   private publishRequests() {
-    const items = this.queue.pending().map((e, i) => ({
+    const items = this.queue.upcoming().map((e, i) => ({
       position: i + 1,
+      /** Already in Spotify's queue: plays next; removing it skips it there. */
+      locked: e.handedOffAt !== undefined,
       title: e.title,
       artist: e.artist,
       requestedBy: e.requestedBy,
