@@ -1,122 +1,148 @@
-import type { ActionKindDef, ActionsSdk, FormField } from '@vspark/plugin-sdk';
+import type { ActionsSdk, FormField, Out, StepInput, StepTypeDef } from '@vspark/plugin-sdk';
 import { K, PLUGIN_ID } from '../ids.js';
-import { addCooldowns, addReply, addSource, isObj, normalizeTrigger, numOf, strOf } from './common.js';
+import { addReply, displayOf, isObj, normalizeReply, numOf, strOf, wireInput } from './common.js';
 
 export const OPERATIONS = ['current_song', 'wrong_song', 'remove', 'queue', 'skip'] as const;
 export type Operation = (typeof OPERATIONS)[number];
 
-const DEFAULTS: Record<Operation, { command: string; minRank: string; reply: string; replyFail?: string }> = {
-  current_song: { command: 'song', minRank: 'everyone', reply: '@${user} now playing: ${title} — ${artist} ${trackUrl}' },
+/** Per operation: the step id (the former Action kind's id, so converted
+ *  actions keep their name), the chat command its preset uses, who may use it
+ *  by default, and the default replies. */
+export const COMMANDS: Record<
+  Operation,
+  { type: string; label: string; icon: string; command: string; minRank: string; reply: string; replyFail?: string }
+> = {
+  current_song: {
+    type: `${PLUGIN_ID}_current_song`,
+    label: 'Current song',
+    icon: '🎵',
+    command: 'song',
+    minRank: 'everyone',
+    reply: '@${user} now playing: ${title} — ${artist} ${trackUrl}',
+  },
   wrong_song: {
+    type: `${PLUGIN_ID}_wrong_song`,
+    label: 'Wrong song',
+    icon: '↩️',
     command: 'wrongsong',
     minRank: 'everyone',
     reply: '@${user} removed "${title}" from the queue',
     replyFail: '@${user} you have no request to remove',
   },
   remove: {
+    type: `${PLUGIN_ID}_remove_request`,
+    label: 'Remove request',
+    icon: '🗑️',
     command: 'srremove',
     minRank: 'mod',
     reply: 'Removed #${position}: "${title}" (requested by ${requestedBy})',
     replyFail: '@${user} there is no request #${position}',
   },
-  queue: { command: 'queue', minRank: 'everyone', reply: '@${user} up next: ${summary}' },
-  skip: { command: 'skip', minRank: 'mod', reply: 'Skipped.' },
+  queue: {
+    type: `${PLUGIN_ID}_show_queue`,
+    label: 'Show queue',
+    icon: '📋',
+    command: 'queue',
+    minRank: 'everyone',
+    reply: '@${user} up next: ${summary}',
+  },
+  skip: { type: `${PLUGIN_ID}_skip`, label: 'Skip song', icon: '⏭️', command: 'skip', minRank: 'mod', reply: 'Skipped.' },
 };
 
-/** One action kind per queue command (decided: user, 2026-12-04 — separate
- *  actions rather than one with an operation picker). */
-export const COMMAND_KINDS: Record<Operation, { kind: string; label: string; icon: string }> = {
-  current_song: { kind: `${PLUGIN_ID}_current_song`, label: 'Current song', icon: '🎵' },
-  wrong_song: { kind: `${PLUGIN_ID}_wrong_song`, label: 'Wrong song', icon: '↩️' },
-  remove: { kind: `${PLUGIN_ID}_remove_request`, label: 'Remove request', icon: '🗑️' },
-  queue: { kind: `${PLUGIN_ID}_show_queue`, label: 'Show queue', icon: '📋' },
-  skip: { kind: `${PLUGIN_ID}_skip`, label: 'Skip song', icon: '⏭️' },
+const USER: StepInput = { name: 'user', type: 'user', label: 'input.user', from: 'user' };
+
+/** What each operation needs from the trigger. */
+const INPUTS: Record<Operation, readonly StepInput[]> = {
+  current_song: [USER],
+  wrong_song: [{ ...USER, required: true }],
+  remove: [{ name: 'position', type: 'number', required: true, label: 'input.position', from: 'text' }, USER],
+  queue: [USER],
+  skip: [],
 };
 
 const formFor = (op: Operation): readonly FormField[] => [
-  { path: 'account', control: 'account', label: 'field.chatAccount', provider: 'overlive' },
-  { path: 'command', control: 'text', label: 'field.command' },
-  { path: 'aliases', control: 'text', label: 'field.aliases' },
-  { path: 'minRank', control: 'rank', label: 'field.minRank' },
-  { path: 'cooldown', control: 'cooldown', label: 'field.globalCooldown' },
-  { path: 'userCooldown.seconds', control: 'duration', label: 'field.userCooldown' },
   ...(op === 'queue' ? [{ path: 'queueLimit', control: 'number', label: 'chatCommand.queueLimit', min: 1, max: 10 } as FormField] : []),
   { path: 'replyEnabled', control: 'toggle', label: 'field.replyEnabled' },
-  { path: 'reply', control: 'text', label: 'chatCommand.reply', placeholders: ['user', 'title', 'artist', 'trackUrl', 'position', 'summary'] },
+  { path: 'account', control: 'account', label: 'field.chatAccount', provider: 'overlive', when: (r) => r('replyEnabled') !== false },
+  {
+    path: 'reply',
+    control: 'text',
+    label: 'chatCommand.reply',
+    placeholders: ['user', 'title', 'artist', 'trackUrl', 'position', 'summary'],
+    when: (r) => r('replyEnabled') !== false,
+  },
   ...(op === 'wrong_song' || op === 'remove'
-    ? [{ path: 'replyFail', control: 'text', label: 'chatCommand.replyFail', placeholders: ['user', 'position'] } as FormField]
+    ? [
+        {
+          path: 'replyFail',
+          control: 'text',
+          label: 'chatCommand.replyFail',
+          placeholders: ['user', 'position'],
+          when: (r) => r('replyEnabled') !== false,
+        } as FormField,
+      ]
     : []),
 ];
 
-/** The chat command actions: `!song`, `!wrongsong`, `!srremove <n>`, `!queue`, `!skip`. */
-export function commandKinds(a: ActionsSdk): ActionKindDef[] {
-  return OPERATIONS.map((op) => commandKind(a, op));
+/** The queue commands as steps: current song, wrong song, remove request,
+ *  show queue, skip (decided: user, 2026-12-04 — one per command). */
+export function commandSteps(a: ActionsSdk): StepTypeDef[] {
+  return OPERATIONS.map((op) => commandStep(a, op));
 }
 
-export function commandKind(a: ActionsSdk, operation: Operation): ActionKindDef {
-  const kind: ActionKindDef = {
-    kind: COMMAND_KINDS[operation].kind,
-    label: COMMAND_KINDS[operation].label,
-    icon: COMMAND_KINDS[operation].icon,
-    fields: [],
-    form: formFor(operation),
-    defaults: () => kind.normalize({}),
+export function commandStep(a: ActionsSdk, op: Operation): StepTypeDef {
+  const c = COMMANDS[op];
+  const step: StepTypeDef = {
+    type: c.type,
+    label: c.label,
+    icon: c.icon,
+    defaultTrigger: 'chat_command',
+    inputs: INPUTS[op],
+    form: formFor(op),
+    defaults: () => step.normalize({}),
     normalize(raw) {
       const src = isObj(raw) ? raw : {};
-      const d = DEFAULTS[operation];
       return {
         ...src,
-        ...normalizeTrigger(a, { minRank: d.minRank, ...src }, 'chat_command', d.command),
-        queueLimit: Math.min(10, Math.max(1, Math.floor(numOf(src.queueLimit, 5, 1)))),
-        reply: strOf(src.reply) || d.reply,
-        replyFail: strOf(src.replyFail) || (d.replyFail ?? ''),
+        ...normalizeReply(src),
+        ...(op === 'queue' ? { queueLimit: Math.min(10, Math.max(1, Math.floor(numOf(src.queueLimit, 5, 1)))) } : {}),
+        reply: strOf(src.reply) || c.reply,
+        ...(c.replyFail !== undefined ? { replyFail: strOf(src.replyFail) || c.replyFail } : {}),
       };
     },
-    build() {
-      const op = operation;
-      const b = new a.Tpl();
-      const src = addSource(a, b, 'chat_command');
-      const passed = addCooldowns(a, b, src.pass, src, 1120);
-      const x = 1960;
-
+    build(b, _shape, ctx) {
+      const user = displayOf(ctx.inputs.user);
       if (op === 'wrong_song' || op === 'remove') {
-        b.node('remove', K.requestRemove, x, 200, { mode: op === 'remove' ? 'position' : 'last_of_user' });
-        b.wire(passed[0], passed[1], 'remove', 'fire');
-        b.wire('trigger', 'displayName', 'remove', 'user');
-        if (op === 'remove') b.wire('trigger', 'args', 'remove', 'position');
-        b.setting('reply', 'remove', 'replyRemoved', x - 280, 0);
-        b.setting('replyFail', 'remove', 'replyNotFound', x - 280, 0);
-        addReply(a, b, ['remove', 'replied'], ['remove', 'reply'], x + 280);
-        return b.out();
+        b.node('remove', K.requestRemove, 280, 0, { mode: op === 'remove' ? 'position' : 'last_of_user' });
+        for (const f of ctx.fire) b.wire(f[0], f[1], 'remove', 'fire');
+        wireInput(b, user, 'remove', 'user');
+        if (op === 'remove') wireInput(b, displayOf(ctx.inputs.position), 'remove', 'position');
+        b.setting('reply', 'remove', 'replyRemoved', 0, 280);
+        b.setting('replyFail', 'remove', 'replyNotFound', 0, 350);
+        addReply(a, b, [['remove', 'replied']], ['remove', 'reply'], 560);
+        return;
       }
-
-      // current_song / queue / skip: an optional action, then a formatted reply.
-      let fire = passed;
+      // current song / queue / skip: an optional action, then a formatted reply.
+      let fire: Out[] = ctx.fire;
       if (op === 'skip') {
-        b.node('skip', K.requestSkip, x, 200);
-        b.wire(passed[0], passed[1], 'skip', 'fire');
-        fire = ['skip', 'done'];
+        b.node('skip', K.requestSkip, 280, 0);
+        for (const f of ctx.fire) b.wire(f[0], f[1], 'skip', 'fire');
+        fire = [['skip', 'done']];
       }
-      b.node('fmt', 'text_format', x + 280, 420, { fields: ['user'] });
-      b.setting('reply', 'fmt', 'template', x, 560);
-      b.wire('trigger', 'displayName', 'fmt', 'user');
+      b.node('fmt', 'text_format', 560, 280, { fields: ['user'] });
+      b.setting('reply', 'fmt', 'template', 280, 420);
+      wireInput(b, user, 'fmt', 'user');
       if (op === 'current_song') {
-        b.node('np', K.nowPlaying, x, 640);
+        b.node('np', K.nowPlaying, 280, 560);
         b.wire('np', 'data', 'fmt', 'values');
       } else if (op === 'queue') {
-        b.node('q', K.queue, x, 640);
-        b.setting('queueLimit', 'q', 'limit', x - 280, 640);
+        b.node('q', K.queue, 280, 560);
+        b.setting('queueLimit', 'q', 'limit', 0, 560);
         b.wire('q', 'data', 'fmt', 'values');
       }
-      addReply(a, b, fire, ['fmt', 'text'], x + 560);
-      return b.out();
+      addReply(a, b, fire, ['fmt', 'text'], 840);
     },
-    preview(s) {
-      return {
-        headline: a.commandNames(s.command, s.aliases).map((n) => ({ t: 'text' as const, text: `!${n}` })),
-        lines: [[{ t: 'msg', key: `chatCommand.op.${operation}` }]],
-      };
-    },
+    preview: () => [{ t: 'msg', key: `chatCommand.op.${op}` }],
   };
-  return kind;
+  return step;
 }

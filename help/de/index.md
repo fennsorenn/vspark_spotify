@@ -36,16 +36,21 @@ Pause**; 0 blendet sie aus).
 
 ## Wiedergabe steuern {#control}
 
-Jede Aktion mit Reaktion (Hotkey, Chat-Stichwort, Stichwort-Combo, Einlösung,
-Benannter Trigger) bietet Spotify-Reaktionen an: Wiedergabe / Pause, nächster
-und vorheriger Titel, Lautstärke, Liken, zur Playlist hinzufügen, Überspringen
-und Wünsche leeren. In Graphen gibt es dasselbe als **Spotify**-Knoten.
+Spotify bringt **Schritte** in den Bereich unten (**Schritte** → **Spotify**):
+Wiedergabe / Pause, nächster und vorheriger Titel, Lautstärke, Liken, zur
+Playlist hinzufügen, Überspringen und Wünsche leeren. Kombiniere sie mit jedem
+Auslöser – einem Hotkey, einem Chat-Befehl, einer Kanalpunkte-Belohnung, einem
+benannten Auslöser. In Graphen gibt es dasselbe als **Spotify**-Knoten.
 
 ## Songwünsche {#requests}
 
-Lege eine Aktion **Songwunsch** an. Sie kann durch einen Chat-Befehl (`!sr
-Songname` oder ein Spotify-Link), eine Kanalpunkte-Belohnung (die Nachricht des
-Zuschauers ist der Song) oder einen benannten Trigger ausgelöst werden.
+Füge die fertige Aktion **Songwünsche (!sr)** hinzu (Bereich unten: **Aktionen** →
+**Spotify**) – Zuschauer tippen `!sr Songname` oder fügen einen Spotify-Link
+ein. Für Kanalpunkte füge **Songwunsch-Belohnung** hinzu und trage den Namen
+der Belohnung ein; der Text des Zuschauers ist der Song. Der Schritt
+**Songwunsch** funktioniert mit jedem Auslöser: sein *Song* kommt aus dem, was
+der Auslöser liefert (oder ist ein fester Wert); ein benannter Auslöser kann
+auch einen Datensatz mit Song und Zuschauer senden.
 
 Wünsche warten in vsparks eigener Warteschlange, und der nächste ist immer
 schon an Spotify übergeben, damit er direkt nach dem aktuellen Song läuft.
@@ -58,14 +63,18 @@ startet – er ist dann etwa eine Sekunde zu hören – und der Wunsch danach l�
 stattdessen. Leerst oder änderst du Spotifys Warteschlange in der Spotify-App,
 merkt vspark das beim nächsten Songwechsel und übergibt den nächsten Wunsch.
 
-Einstellbare Regeln: Wünsche pro Zuschauer, maximale Songlänge, Länge der
-Warteschlange, explizite Songs, eine Sperrliste, eine Abklingzeit für alle und
-eine pro Zuschauer sowie wer den Befehl nutzen darf.
+Regeln des Schritts: Wünsche pro Zuschauer, maximale Songlänge, Länge der
+Warteschlange, explizite Songs und eine Sperrliste. Wer den Befehl nutzen darf
+und die Abklingzeiten (für alle, pro Zuschauer) sind Optionen der Aktion. Die
+fertigen Aktionen starten ohne Abklingzeit für alle, damit der Wunsch eines
+Zuschauers nie den eines anderen blockiert.
 
 ## Chat-Befehle {#chat-commands}
 
-Jeder Befehl ist eine eigene Aktion – füge die gewünschten über den Tab
-**Spotify** im Aktionsbereich hinzu:
+Jeder Befehl ist eine eigene fertige Aktion – füge die gewünschten über den Tab
+**Spotify** im Aktionsbereich hinzu. Jede besteht aus einem Chat-Befehl als
+Auslöser und einem Spotify-Schritt; du kannst also den Befehl umbenennen oder
+den Auslöser tauschen (etwa einen Hotkey für *Song überspringen*):
 
 | Aktion | Befehl (Standard) | Was er tut |
 |---|---|---|
@@ -74,6 +83,10 @@ Jeder Befehl ist eine eigene Aktion – füge die gewünschten über den Tab
 | **Wunsch entfernen** | `!srremove 3` | Entfernt Wunsch Nummer 3 (Mods) |
 | **Warteschlange zeigen** | `!queue` | Listet die nächsten Wünsche |
 | **Song überspringen** | `!skip` | Überspringt den aktuellen Song (Mods) |
+
+Aktionen aus früheren Spotify-Versionen werden beim Start von vspark umgewandelt;
+die frühere Sammel-Aktion **Spotify-Chat-Befehl** wird entfernt – füge die
+Befehle, die du genutzt hast, neu hinzu.
 
 ## Fehlerbehebung {#troubleshooting}
 

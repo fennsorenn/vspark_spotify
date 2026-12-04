@@ -1,8 +1,10 @@
-// Test doubles for the injected SDK, modelled on vspark's shared/actions.ts
-// (Tpl, addRankGate, addCooldown) as of 2026-11-26.
-import type { ActionsSdk, BackendContext, GraphEdgeDescriptor, GraphNodeDescriptor, TemplateBuilder } from '@vspark/plugin-sdk';
+// Test doubles for the injected SDK, modelled on vspark's shared
+// actionModel.ts (PartBuilder, sinkStep) as of 2026-12-04 (plugin API 2).
+import type { ActionsSdk, BackendContext, GraphEdgeDescriptor, GraphNodeDescriptor, Out, TemplateBuilder } from '@vspark/plugin-sdk';
 
-class Tpl implements TemplateBuilder {
+/** Records one part's nodes and edges. Settings nodes are `cfg_<field>`;
+ *  `@`-prefixed ids are outputs handed in from elsewhere (left as they are). */
+export class PartRecorder implements TemplateBuilder {
   nodes: GraphNodeDescriptor[] = [];
   edges: GraphEdgeDescriptor[] = [];
   private cfg = new Map<string, string>();
@@ -13,37 +15,40 @@ class Tpl implements TemplateBuilder {
   wire(fromNodeId: string, fromPort: string, toNodeId: string, toPort: string) {
     this.edges.push({ fromNodeId, fromPort, toNodeId, toPort });
   }
-  setting(field: string, to: string, toPort: string, x: number, y: number) {
+  private cfgNode(field: string, x: number, y: number): string {
     let id = this.cfg.get(field);
     if (!id) {
       id = `cfg_${field.replace(/\./g, '_')}`;
       this.cfg.set(field, id);
       this.nodes.push({ id, kind: 'settings', position: { x, y }, defaultConfig: { field } });
     }
-    this.edges.push({ fromNodeId: id, fromPort: 'value', toNodeId: to, toPort });
+    return id;
   }
-  out() {
-    return { nodes: this.nodes, edges: this.edges };
+  setting(field: string, to: string, toPort: string, x: number, y: number) {
+    this.edges.push({ fromNodeId: this.cfgNode(field, x, y), fromPort: 'value', toNodeId: to, toPort });
+  }
+  value(field: string, x: number, y: number): Out {
+    return [`@${this.cfgNode(field, x, y)}`, 'value'];
   }
 }
 
 export const fakeActions: ActionsSdk = {
-  Tpl,
-  addRankGate(b, source, entry, x) {
-    b.node('rank', 'chat_rank', x, 420);
-    for (const p of ['isSub', 'isMod', 'isBroadcaster']) b.wire(source, p, 'rank', p);
-    b.setting('minRank', 'rank', 'minRank', x - 280, 560);
-    b.node('rank_gate', 'if_else', x + 280, 200);
-    b.wire(entry[0], entry[1], 'rank_gate', 'in');
-    b.wire('rank', 'passes', 'rank_gate', 'condition');
-    return ['rank_gate', 'then'];
-  },
-  addCooldown(b, entries, x) {
-    b.node('cooldown', 'cooldown', x, 200);
-    for (const [n, p] of entries) b.wire(n, p, 'cooldown', 'in');
-    b.setting('cooldown.seconds', 'cooldown', 'seconds', x - 280, 640);
-    b.setting('cooldown.group', 'cooldown', 'group', x - 280, 720);
-    return ['cooldown', 'out'];
+  sinkStep(type, def) {
+    return {
+      type,
+      label: type,
+      icon: def.icon ?? '▶',
+      defaultTrigger: def.defaultTrigger,
+      defaults: def.defaults ?? (() => ({})),
+      normalize: (raw) => ({ ...(def.defaults?.() ?? {}), ...(raw && typeof raw === 'object' ? (raw as object) : {}) }),
+      build(b, _shape, ctx) {
+        b.node('sink', def.nodeKind, 560, 0);
+        for (const f of ctx.fire) b.wire(f[0], f[1], 'sink', def.entryPort ?? 'fire');
+        (def.fields ?? []).forEach((field, j) => b.setting(field, 'sink', field, 280, j * 70));
+      },
+      preview: def.preview ?? (() => []),
+      form: def.form,
+    };
   },
   commandNames(command, aliases) {
     const all = `${command ?? ''} ${aliases ?? ''}`.split(/[\s,]+/).map((s) => s.replace(/^!/, '').toLowerCase()).filter(Boolean);

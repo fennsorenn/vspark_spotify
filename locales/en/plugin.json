@@ -6,18 +6,6 @@
     "setupHelp": "1. Open developer.spotify.com/dashboard and create an app (any name).\n2. Under **Redirect URIs** add exactly: `{{redirectUri}}`\n3. Tick **Web API** and save.\n4. Copy the **Client ID** here and click **Connect**.\n\nPlayback control (skip, pause, queue) needs **Spotify Premium**. Showing the current song works with any account.",
     "premiumWarning": "This account is not Premium: the current song can be shown, but playback control and song requests will fail."
   },
-  "response": {
-    "toggle": "Spotify: play / pause",
-    "play": "Spotify: play",
-    "pause": "Spotify: pause",
-    "next": "Spotify: next track",
-    "previous": "Spotify: previous track",
-    "like": "Spotify: like current song",
-    "volume": "Spotify: volume",
-    "playlistAdd": "Spotify: add current song to playlist",
-    "requestSkip": "Spotify: skip (play next request)",
-    "requestClear": "Spotify: clear song requests"
-  },
   "field": {
     "volume": "Volume",
     "volumeStep": "Change by",
@@ -25,18 +13,7 @@
     "playlist": "Playlist",
     "playlistHint": "Playlist link, URI or id.",
     "chatAccount": "Chat account",
-    "command": "Command",
-    "aliases": "Aliases",
-    "reward": "Reward",
-    "trigger": "Trigger name",
-    "triggerHint": "The payload is the song (text or link) or a record with message and displayName.",
-    "minRank": "Who can use it",
-    "globalCooldown": "Cooldown (everyone)",
-    "userCooldown": "Cooldown per user",
     "replyEnabled": "Reply in chat"
-  },
-  "songRequest": {
-    "source": "Started by"
   },
   "option": {
     "source": {
@@ -101,38 +78,10 @@
     }
   },
   "preview": {
-    "trigger": "on trigger \"{{name}}\"",
     "perUser": "{{n}} per user",
     "maxLength": "max. {{s}} s",
     "noExplicit": "no explicit"
   },
-  "kinds": {
-    "spotify_song_request": {
-      "label": "Song request",
-      "description": "Viewers request songs by chat command, channel points or a trigger; they wait in a moderated queue."
-    },
-    "spotify_current_song": {
-      "label": "Current song",
-      "description": "Replies in chat with the song that is playing (!song)."
-    },
-    "spotify_wrong_song": {
-      "label": "Wrong song",
-      "description": "Removes the chatter's own last request (!wrongsong)."
-    },
-    "spotify_remove_request": {
-      "label": "Remove request",
-      "description": "Removes the request at a position in the queue (!srremove 3, mods)."
-    },
-    "spotify_show_queue": {
-      "label": "Show queue",
-      "description": "Lists the upcoming requests in chat (!queue)."
-    },
-    "spotify_skip": {
-      "label": "Skip song",
-      "description": "Skips the current song; the next request plays (!skip, mods)."
-    }
-  },
-  "starterSet": "Add song request commands",
   "composite": {
     "now_playing": {
       "name": "Now playing",
@@ -174,5 +123,107 @@
     "spotify_cover": "Song cover",
     "spotify_title": "Song title",
     "spotify_requests": "Song requests"
+  },
+  "steps": {
+    "spotify_song_request": {
+      "label": "Song request",
+      "description": "Adds the song a viewer names (text or link) to the moderated request queue."
+    },
+    "spotify_current_song": {
+      "label": "Current song",
+      "description": "Replies in chat with the song that is playing."
+    },
+    "spotify_wrong_song": {
+      "label": "Wrong song",
+      "description": "Removes the viewer's own last request."
+    },
+    "spotify_remove_request": {
+      "label": "Remove request",
+      "description": "Removes the request at a position in the queue."
+    },
+    "spotify_show_queue": {
+      "label": "Show queue",
+      "description": "Lists the upcoming requests in chat."
+    },
+    "spotify_skip": {
+      "label": "Skip song",
+      "description": "Skips the current song; the next request plays."
+    },
+    "spotify_toggle": {
+      "label": "Spotify: play / pause",
+      "description": "Toggles playback."
+    },
+    "spotify_play": {
+      "label": "Spotify: play",
+      "description": "Resumes playback."
+    },
+    "spotify_pause": {
+      "label": "Spotify: pause",
+      "description": "Pauses playback."
+    },
+    "spotify_next": {
+      "label": "Spotify: next track",
+      "description": "Skips to the next track."
+    },
+    "spotify_previous": {
+      "label": "Spotify: previous track",
+      "description": "Goes back to the previous track."
+    },
+    "spotify_like": {
+      "label": "Spotify: like current song",
+      "description": "Saves the current song to your liked songs."
+    },
+    "spotify_set_volume": {
+      "label": "Spotify: volume",
+      "description": "Sets the volume, or changes it by a step."
+    },
+    "spotify_playlist_add": {
+      "label": "Spotify: add current song to playlist",
+      "description": "Adds the song that is playing to a playlist."
+    },
+    "spotify_request_skip": {
+      "label": "Spotify: skip (play next request)",
+      "description": "Skips the current song; the next request plays."
+    },
+    "spotify_request_clear": {
+      "label": "Spotify: clear song requests",
+      "description": "Empties the request queue."
+    }
+  },
+  "presets": {
+    "spotify_sr": {
+      "label": "Song requests (!sr)",
+      "description": "Viewers request songs with !sr <song or link>."
+    },
+    "spotify_sr_redemption": {
+      "label": "Song request reward",
+      "description": "Viewers request a song by redeeming a channel-point reward with the song as text."
+    },
+    "spotify_cmd_song": {
+      "label": "Current song (!song)",
+      "description": "Replies with the song that is playing."
+    },
+    "spotify_cmd_wrongsong": {
+      "label": "Wrong song (!wrongsong)",
+      "description": "Viewers remove their own last request."
+    },
+    "spotify_cmd_srremove": {
+      "label": "Remove request (!srremove)",
+      "description": "Mods remove the request at a position: !srremove 3."
+    },
+    "spotify_cmd_queue": {
+      "label": "Show queue (!queue)",
+      "description": "Lists the upcoming requests."
+    },
+    "spotify_cmd_skip": {
+      "label": "Skip song (!skip)",
+      "description": "Mods skip the current song."
+    }
+  },
+  "input": {
+    "query": "Song",
+    "user": "Viewer",
+    "payload": "Trigger data",
+    "position": "Position"
   }
 }

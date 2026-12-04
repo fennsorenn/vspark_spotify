@@ -33,16 +33,19 @@ hides them).
 
 ## Controlling playback {#control}
 
-Any Action with a response (Hotkey, Chat keyword, Keyword combo, Redemption,
-Named trigger) offers Spotify responses: play / pause, next, previous, volume,
-like, add to playlist, skip and clear requests. In graphs, the same is available
-as **Spotify** nodes.
+Spotify adds **steps** to the action drawer (**Steps** → **Spotify**): play /
+pause, next, previous, volume, like, add to playlist, skip and clear requests.
+Combine them with any trigger — a hotkey, a chat command, a channel point
+reward, a named trigger. In graphs, the same is available as **Spotify** nodes.
 
 ## Song requests {#requests}
 
-Add a **Song request** action. It can be started by a chat command (`!sr song
-name` or a Spotify link), a channel point reward (the viewer's message is the
-song) or a named trigger.
+Add the ready-made action **Song requests (!sr)** (drawer: **Actions** →
+**Spotify**) — viewers type `!sr song name` or paste a Spotify link. For
+channel points, add **Song request reward** and enter the reward's name; the
+viewer's text is the song. The **Song request** step works with any trigger:
+its *Song* comes from what the trigger provides (or a fixed value), a named
+trigger may also send a record with the song and the viewer.
 
 Requests wait in vspark's own queue, and the next one is always already handed
 to Spotify, so it plays straight after the current song. Spotify cannot remove
@@ -55,14 +58,17 @@ hear it for about a second — and the request after it plays instead. If you
 clear or edit Spotify's queue in the Spotify app, vspark notices at the next
 song change and hands over the next request.
 
-Rules you can set: requests per viewer, maximum song length, queue length,
-explicit songs, a blocklist, a cooldown for everyone and one per viewer, and who
-may use the command.
+Rules of the step: requests per viewer, maximum song length, queue length,
+explicit songs and a blocklist. Who may use the command and the cooldowns (for
+everyone, per viewer) are the action's options. The ready-made actions start
+with no cooldown for everyone, so one viewer's request never blocks another's.
 
 ## Chat commands {#chat-commands}
 
-Each command is its own action — add the ones you want from the **Spotify** tab
-in the action drawer:
+Each command is its own ready-made action — add the ones you want from the
+**Spotify** tab in the action drawer. Each is a chat command trigger with a
+Spotify step, so you can rename the command or swap the trigger (a hotkey for
+*Skip song*, say):
 
 | Action | Command (default) | What it does |
 |---|---|---|
@@ -71,6 +77,10 @@ in the action drawer:
 | **Remove request** | `!srremove 3` | Removes request number 3 (mods) |
 | **Show queue** | `!queue` | Lists the next requests |
 | **Skip song** | `!skip` | Skips the current song (mods) |
+
+Actions from earlier Spotify versions are converted when vspark starts; the
+former all-in-one **Spotify chat command** action is removed — add the
+commands you used again.
 
 ## Troubleshooting {#troubleshooting}
 

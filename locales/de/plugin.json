@@ -6,18 +6,6 @@
     "setupHelp": "1. Öffne developer.spotify.com/dashboard und lege eine App an (beliebiger Name).\n2. Trage unter **Redirect URIs** genau das ein: `{{redirectUri}}`\n3. Hake **Web API** an und speichere.\n4. Kopiere die **Client-ID** hierher und klicke auf **Verbinden**.\n\nFür die Wiedergabesteuerung (Überspringen, Pause, Warteschlange) brauchst du **Spotify Premium**. Den aktuellen Song anzeigen geht mit jedem Konto.",
     "premiumWarning": "Dieses Konto hat kein Premium: Der aktuelle Song wird angezeigt, aber Wiedergabesteuerung und Songwünsche schlagen fehl."
   },
-  "response": {
-    "toggle": "Spotify: Wiedergabe / Pause",
-    "play": "Spotify: Wiedergabe",
-    "pause": "Spotify: Pause",
-    "next": "Spotify: nächster Titel",
-    "previous": "Spotify: vorheriger Titel",
-    "like": "Spotify: aktuellen Song liken",
-    "volume": "Spotify: Lautstärke",
-    "playlistAdd": "Spotify: aktuellen Song zur Playlist hinzufügen",
-    "requestSkip": "Spotify: überspringen (nächsten Wunsch spielen)",
-    "requestClear": "Spotify: Songwünsche leeren"
-  },
   "field": {
     "volume": "Lautstärke",
     "volumeStep": "Ändern um",
@@ -25,18 +13,7 @@
     "playlist": "Playlist",
     "playlistHint": "Playlist-Link, -URI oder -ID.",
     "chatAccount": "Chat-Konto",
-    "command": "Befehl",
-    "aliases": "Aliase",
-    "reward": "Belohnung",
-    "trigger": "Trigger-Name",
-    "triggerHint": "Die Nutzlast ist der Song (Text oder Link) oder ein Datensatz mit message und displayName.",
-    "minRank": "Wer darf es nutzen",
-    "globalCooldown": "Abklingzeit (alle)",
-    "userCooldown": "Abklingzeit pro Nutzer",
     "replyEnabled": "Im Chat antworten"
-  },
-  "songRequest": {
-    "source": "Ausgelöst durch"
   },
   "option": {
     "source": {
@@ -101,38 +78,10 @@
     }
   },
   "preview": {
-    "trigger": "bei Trigger „{{name}}“",
     "perUser": "{{n}} pro Nutzer",
     "maxLength": "max. {{s}} s",
     "noExplicit": "nicht explizit"
   },
-  "kinds": {
-    "spotify_song_request": {
-      "label": "Songwunsch",
-      "description": "Zuschauer wünschen sich Songs per Chat-Befehl, Kanalpunkten oder Trigger; die Wünsche warten in einer moderierten Warteschlange."
-    },
-    "spotify_current_song": {
-      "label": "Aktueller Song",
-      "description": "Antwortet im Chat mit dem laufenden Song (!song)."
-    },
-    "spotify_wrong_song": {
-      "label": "Falscher Song",
-      "description": "Entfernt den eigenen letzten Wunsch des Chatters (!wrongsong)."
-    },
-    "spotify_remove_request": {
-      "label": "Wunsch entfernen",
-      "description": "Entfernt den Wunsch an einer Position der Warteschlange (!srremove 3, Mods)."
-    },
-    "spotify_show_queue": {
-      "label": "Warteschlange zeigen",
-      "description": "Listet die nächsten Wünsche im Chat (!queue)."
-    },
-    "spotify_skip": {
-      "label": "Song überspringen",
-      "description": "Überspringt den aktuellen Song; der nächste Wunsch läuft (!skip, Mods)."
-    }
-  },
-  "starterSet": "Songwunsch-Befehle hinzufügen",
   "composite": {
     "now_playing": {
       "name": "Läuft gerade",
@@ -174,5 +123,107 @@
     "spotify_cover": "Song-Cover",
     "spotify_title": "Songtitel",
     "spotify_requests": "Songwünsche"
+  },
+  "steps": {
+    "spotify_song_request": {
+      "label": "Songwunsch",
+      "description": "Fügt den Song, den ein Zuschauer nennt (Text oder Link), zur moderierten Wunsch-Warteschlange hinzu."
+    },
+    "spotify_current_song": {
+      "label": "Aktueller Song",
+      "description": "Antwortet im Chat mit dem laufenden Song."
+    },
+    "spotify_wrong_song": {
+      "label": "Falscher Song",
+      "description": "Entfernt den eigenen letzten Wunsch des Zuschauers."
+    },
+    "spotify_remove_request": {
+      "label": "Wunsch entfernen",
+      "description": "Entfernt den Wunsch an einer Position der Warteschlange."
+    },
+    "spotify_show_queue": {
+      "label": "Warteschlange zeigen",
+      "description": "Listet die nächsten Wünsche im Chat."
+    },
+    "spotify_skip": {
+      "label": "Song überspringen",
+      "description": "Überspringt den aktuellen Song; der nächste Wunsch läuft."
+    },
+    "spotify_toggle": {
+      "label": "Spotify: Wiedergabe / Pause",
+      "description": "Schaltet die Wiedergabe um."
+    },
+    "spotify_play": {
+      "label": "Spotify: Wiedergabe",
+      "description": "Setzt die Wiedergabe fort."
+    },
+    "spotify_pause": {
+      "label": "Spotify: Pause",
+      "description": "Pausiert die Wiedergabe."
+    },
+    "spotify_next": {
+      "label": "Spotify: nächster Titel",
+      "description": "Springt zum nächsten Titel."
+    },
+    "spotify_previous": {
+      "label": "Spotify: vorheriger Titel",
+      "description": "Springt zum vorherigen Titel zurück."
+    },
+    "spotify_like": {
+      "label": "Spotify: aktuellen Song liken",
+      "description": "Speichert den aktuellen Song in deinen Lieblingssongs."
+    },
+    "spotify_set_volume": {
+      "label": "Spotify: Lautstärke",
+      "description": "Setzt die Lautstärke oder ändert sie um einen Schritt."
+    },
+    "spotify_playlist_add": {
+      "label": "Spotify: aktuellen Song zur Playlist hinzufügen",
+      "description": "Fügt den laufenden Song zu einer Playlist hinzu."
+    },
+    "spotify_request_skip": {
+      "label": "Spotify: überspringen (nächsten Wunsch spielen)",
+      "description": "Überspringt den aktuellen Song; der nächste Wunsch läuft."
+    },
+    "spotify_request_clear": {
+      "label": "Spotify: Songwünsche leeren",
+      "description": "Leert die Wunsch-Warteschlange."
+    }
+  },
+  "presets": {
+    "spotify_sr": {
+      "label": "Songwünsche (!sr)",
+      "description": "Zuschauer wünschen sich Songs mit !sr <Song oder Link>."
+    },
+    "spotify_sr_redemption": {
+      "label": "Songwunsch-Belohnung",
+      "description": "Zuschauer wünschen sich einen Song, indem sie eine Kanalpunkte-Belohnung mit dem Song als Text einlösen."
+    },
+    "spotify_cmd_song": {
+      "label": "Aktueller Song (!song)",
+      "description": "Antwortet mit dem laufenden Song."
+    },
+    "spotify_cmd_wrongsong": {
+      "label": "Falscher Song (!wrongsong)",
+      "description": "Zuschauer entfernen ihren eigenen letzten Wunsch."
+    },
+    "spotify_cmd_srremove": {
+      "label": "Wunsch entfernen (!srremove)",
+      "description": "Mods entfernen den Wunsch an einer Position: !srremove 3."
+    },
+    "spotify_cmd_queue": {
+      "label": "Warteschlange zeigen (!queue)",
+      "description": "Listet die nächsten Wünsche."
+    },
+    "spotify_cmd_skip": {
+      "label": "Song überspringen (!skip)",
+      "description": "Mods überspringen den aktuellen Song."
+    }
+  },
+  "input": {
+    "query": "Song",
+    "user": "Zuschauer",
+    "payload": "Auslöser-Daten",
+    "position": "Position"
   }
 }

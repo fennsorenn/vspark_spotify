@@ -7,11 +7,12 @@ Spotify plugin for [vspark](https://github.com/fennsorenn/vspark):
 - **Layers** — *Now playing* (cover, title, artist, progress, requester),
   *Song cover*, *Song title*, *Song requests*. Feed-layer composites, so they
   work in the editor, the output window, OBS and for remote peers.
-- **Actions** — Spotify responses for every Action with a response (Hotkey, Chat
-  keyword, Keyword combo, Redemption, Named trigger); a **Song request** Action
-  started by chat command, channel points or a named trigger; one Action per
-  queue command — **Current song** (`!song`), **Wrong song** (`!wrongsong`),
-  **Remove request** (`!srremove`), **Show queue** (`!queue`), **Skip song** (`!skip`).
+- **Actions** (plugin API 2: trigger → steps) — Spotify steps for any trigger:
+  playback controls, **Song request**, and one step per queue command —
+  **Current song**, **Wrong song**, **Remove request**, **Show queue**, **Skip
+  song**. Ready-made actions: `!sr`, a channel-point song request, `!song`,
+  `!wrongsong`, `!srremove`, `!queue`, `!skip`. Actions of earlier versions are
+  converted at startup (the former all-in-one chat command is dropped).
 - **Nodes** — now playing (values + change events), play / pause / toggle / next
   / previous / volume / like, search, playlist add / remove, and the request
   queue (add, remove, skip, clear, list).
@@ -36,10 +37,10 @@ Design: vspark `dev-notes/plans/spotify-plugin.md`.
 src/core/      SDK-independent logic (unit-tested): API client, track mapping,
                query parsing, playback diff + poll cadence, managed queue, replies
 src/backend/   activate(): account provider, per-project SpotifyService, nodes
-src/shared/    response types, Action kinds, composite types + feed templates
+src/shared/    step types, action presets, legacy converters, composite types + feed templates
 locales/       en, de
 help/          en, de
-test/          Vitest; test/fakeSdk.ts mirrors vspark's Action template helpers
+test/          Vitest; test/fakeSdk.ts mirrors vspark's part builder and sinkStep
 ```
 
 ## To verify against the live Spotify API

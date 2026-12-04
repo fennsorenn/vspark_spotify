@@ -335,7 +335,8 @@ export function createNodes(sdk: BackendSdk, env: NodeEnv): SignalNodeClass[] {
     static readonly kind = K.requestRemove;
     @valueIn('mode', 'String') mode!: () => string | undefined;
     @valueIn('user', 'String') user!: () => string | undefined;
-    @valueIn('position', 'Float') position!: () => number | undefined;
+    /** A number, or text holding one (a chat command's arguments). */
+    @valueIn('position', 'Any') position!: () => unknown;
     @valueIn('replyRemoved', 'String') replyRemoved!: () => string | undefined;
     @valueIn('replyNotFound', 'String') replyNotFound!: () => string | undefined;
     @eventOut('removed', 'Trigger') removed!: Emitter<void>;
