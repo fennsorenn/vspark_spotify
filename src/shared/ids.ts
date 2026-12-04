@@ -31,6 +31,10 @@ export const FIELD = {
 export const CONSUMER_KINDS: readonly string[] = [K.nowPlaying, K.queue, K.requestAdd];
 
 export const SCOPES = [
+  // Search uses market=from_token, which reads the account's country — Spotify
+  // refuses it ("Insufficient client scope") without user-read-private. Also
+  // fills /me `product` (Premium is needed to add to the playback queue).
+  'user-read-private',
   'user-read-playback-state',
   'user-read-currently-playing',
   'user-modify-playback-state',

@@ -3,6 +3,7 @@ import { playlistIdOf } from '../src/core/client.js';
 import { diffPlayback, nextPollDelay, DEFAULT_POLL } from '../src/core/monitor.js';
 import { fromPayload, parseTrackQuery } from '../src/core/parse.js';
 import { fill } from '../src/core/reply.js';
+import { SCOPES } from '../src/shared/ids.js';
 import { remainingMs, toNowPlaying } from '../src/core/track.js';
 import { player, track } from './fixtures.js';
 
@@ -67,5 +68,11 @@ describe('monitor', () => {
 describe('fill', () => {
   it('replaces known and blanks unknown placeholders', () => {
     expect(fill('${user} → ${title} ${nope}', { user: 'Ada', title: 'X' })).toBe('Ada → X ');
+  });
+});
+
+describe('SCOPES', () => {
+  it('includes user-read-private (search with market=from_token needs it)', () => {
+    expect(SCOPES).toContain('user-read-private');
   });
 });
