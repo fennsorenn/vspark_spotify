@@ -223,7 +223,6 @@
   "input": {
     "query": "Song",
     "user": "Viewer",
-    "payload": "Trigger data",
     "position": "Position"
   }
 }

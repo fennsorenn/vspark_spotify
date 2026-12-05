@@ -1,4 +1,4 @@
-import type { ActionSettings, StepContext, StepTypeDef, TriggerData } from '@vspark/plugin-sdk';
+import type { ActionSettings, Out, StepContext, StepTypeDef } from '@vspark/plugin-sdk';
 import { describe, expect, it } from 'vitest';
 import { COMMANDS, OPERATIONS, commandStep } from '../src/shared/actions/commands.js';
 import { LEGACY_CONVERTERS } from '../src/shared/actions/legacy.js';
@@ -11,27 +11,30 @@ function get(obj: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), obj);
 }
 
-/** What a chat command trigger hands the steps (vspark's chat_command). */
-const CHAT: TriggerData = {
-  user: { name: ['@trigger', 'username'], display: ['@trigger', 'displayName'] },
-  text: ['@trigger', 'args'],
-  groups: ['@trigger', 'groups'],
+/** The field outputs a chat command trigger hands the steps (vspark's chat_command). */
+const CHAT: Record<string, Out> = {
+  user: ['@trigger', 'displayName'],
+  username: ['@trigger', 'username'],
+  message: ['@trigger', 'args'],
+  args: ['@trigger', 'args'],
+  groups: ['@args_match', 'groups'],
 };
 
-/** Build a step the way vspark's assembler does: inputs bound to the trigger
- *  data by their default source, a fixed value otherwise. Every edge must
- *  start at a node of the part or at a handed-in (`@`) output, and every
- *  settings node must read a field the normalized settings have. */
-function buildStep(step: StepTypeDef, settings: ActionSettings, data: TriggerData = CHAT) {
+/** Build a step the way vspark's assembler does: each input rendered by a
+ *  formatter of the host (handed in as an `@` output). Every edge must start
+ *  at a node of the part or at a handed-in (`@`) output, and every settings
+ *  node must read a field the normalized settings have. */
+function buildStep(step: StepTypeDef, settings: ActionSettings, fields: Record<string, Out> = CHAT) {
   const b = new PartRecorder();
   const inputs: StepContext['inputs'] = {};
-  for (const input of step.inputs ?? []) {
-    const from = input.from;
-    if (from === 'user' && data.user) inputs[input.name] = input.type === 'user' ? data.user : data.user.display;
-    else if (from && from !== 'user' && from !== 'rank' && data[from]) inputs[input.name] = data[from];
-    else inputs[input.name] = b.value(`inputs.${input.name}.value`, 0, 0);
-  }
-  step.build(b, settings, { fire: [['@counter', 'done'], ['@counter_gate', 'else']], data, inputs, counter: ['@count', 'value'] });
+  for (const input of step.inputs ?? []) inputs[input.name] = [`@fmt_${input.name}`, input.type === 'number' ? 'value' : 'text'];
+  step.build(b, settings, {
+    fire: [['@counter', 'done'], ['@counter_gate', 'else']],
+    inputs,
+    fields,
+    counter: ['@count', 'value'],
+    format: (field, as) => [`@fmt_${field}`, as === 'number' ? 'value' : as === 'record' ? 'record' : 'text'],
+  });
   const ids = new Set(b.nodes.map((n) => n.id));
   for (const e of b.edges) {
     if (!e.fromNodeId.startsWith('@')) expect(ids, `edge from ${e.fromNodeId}`).toContain(e.fromNodeId);
@@ -48,19 +51,20 @@ function buildStep(step: StepTypeDef, settings: ActionSettings, data: TriggerDat
 describe('song request step', () => {
   const step = songRequestStep(fakeActions);
 
-  it('builds a valid part; the song comes from the trigger text', () => {
+  it('builds a valid part; the song and requester are its inputs', () => {
     const b = buildStep(step, step.defaults());
     const into = (port: string) => b.edges.find((e) => e.toNodeId === 'request' && e.toPort === port);
     expect(into('fire')).toBeDefined();
-    expect(into('query')?.fromPort).toBe('args');
-    expect(into('user')?.fromPort).toBe('displayName');
+    expect(into('query')?.fromNodeId).toBe('@fmt_query');
+    expect(into('user')?.fromNodeId).toBe('@fmt_user');
+    expect(into('payload')).toBeUndefined(); // a chat command has no payload
     // Both fire signals reach the request; the reply follows `replied`.
     expect(b.edges.filter((e) => e.toNodeId === 'request' && e.toPort === 'fire')).toHaveLength(2);
     expect(b.edges.some((e) => e.fromNodeId === 'request' && e.fromPort === 'replied' && e.toNodeId === 'reply_gate')).toBe(true);
   });
 
-  it('a named trigger feeds the payload (song and user inside)', () => {
-    const b = buildStep(step, step.defaults(), { text: ['@trigger', 'payload'], payload: ['@trigger', 'payload'] });
+  it('a trigger with data also feeds the payload (the fallback song / requester)', () => {
+    const b = buildStep(step, step.defaults(), { payload: ['@trigger', 'payload'] });
     expect(b.edges.find((e) => e.toNodeId === 'request' && e.toPort === 'payload')?.fromPort).toBe('payload');
   });
 
@@ -68,7 +72,10 @@ describe('song request step', () => {
     const s = step.defaults();
     expect(s).toMatchObject({ replyEnabled: true, account: '' });
     expect(get(s, 'replies.rejected.user_limit')).toContain('${user}');
-    expect(step.inputs!.find((i) => i.name === 'query')).toMatchObject({ required: true, from: 'text' });
+    expect(step.inputs).toEqual([
+      expect.objectContaining({ name: 'query', type: 'text', required: true, default: '${message}' }),
+      expect.objectContaining({ name: 'user', type: 'text', default: '${user}' }),
+    ]);
     expect(step.defaultTrigger).toBe('chat_command');
   });
 });
@@ -79,16 +86,19 @@ describe('queue command steps (one per command)', () => {
       const step = commandStep(fakeActions, op);
       expect(step.type).toBe(COMMANDS[op].type);
       buildStep(step, step.normalize({}));
-      // Without anything from the trigger (a hotkey), fixed values stand in.
+      // A trigger with no fields (a hotkey) builds the same part.
       buildStep(step, step.normalize({}), {});
     });
   }
 
-  it('wrong song needs the viewer; remove takes the position from the text', () => {
-    expect(commandStep(fakeActions, 'wrong_song').inputs).toEqual([expect.objectContaining({ name: 'user', type: 'user', required: true })]);
+  it('wrong song needs the viewer; remove takes the position as a number from the text', () => {
+    expect(commandStep(fakeActions, 'wrong_song').inputs).toEqual([
+      expect.objectContaining({ name: 'user', type: 'text', required: true, default: '${user}' }),
+    ]);
     const remove = commandStep(fakeActions, 'remove');
+    expect(remove.inputs![0]).toMatchObject({ name: 'position', type: 'number', default: '${message}' });
     const b = buildStep(remove, remove.normalize({}));
-    expect(b.edges.find((e) => e.toNodeId === 'remove' && e.toPort === 'position')?.fromPort).toBe('args');
+    expect(b.edges.find((e) => e.toNodeId === 'remove' && e.toPort === 'position')).toMatchObject({ fromNodeId: '@fmt_position', fromPort: 'value' });
     expect(commandStep(fakeActions, 'skip').inputs).toEqual([]);
   });
 
@@ -127,7 +137,11 @@ describe('legacy converters (API 1 kinds)', () => {
     const red = LEGACY_CONVERTERS[SONG_REQUEST]!({ ...common, source: 'redemption', reward: 'Song' })!;
     expect(red.trigger).toEqual({ type: 'redemption', account: 'acc', reward: 'Song' });
     expect(red.options).not.toHaveProperty('minRank');
-    expect(LEGACY_CONVERTERS[SONG_REQUEST]!({ source: 'trigger', trigger: 'sr' })!.trigger).toEqual({ type: 'named_trigger', name: 'sr' });
+    const named = LEGACY_CONVERTERS[SONG_REQUEST]!({ source: 'trigger', trigger: 'sr' })!;
+    expect(named.trigger).toEqual({ type: 'named_trigger', name: 'sr' });
+    expect((named.steps as ActionSettings[])[0]).toMatchObject({ inputs: { query: '${payload.message}', user: '${payload.displayName}' } });
+    const chat = LEGACY_CONVERTERS[SONG_REQUEST]!({ ...common, source: 'chat_command' })!;
+    expect((chat.steps as ActionSettings[])[0]).not.toHaveProperty('inputs');
   });
 
   it('each command kind becomes a chat command + its step', () => {

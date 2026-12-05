@@ -1,5 +1,6 @@
 // Test doubles for the injected SDK, modelled on vspark's shared
-// actionModel.ts (PartBuilder, sinkStep) as of 2026-12-04 (plugin API 2).
+// actionModel.ts (PartBuilder, sinkStep) as of 2026-12-05 (plugin API 2,
+// step inputs as templates).
 import type { ActionsSdk, BackendContext, GraphEdgeDescriptor, GraphNodeDescriptor, Out, TemplateBuilder } from '@vspark/plugin-sdk';
 
 /** Records one part's nodes and edges. Settings nodes are `cfg_<field>`;
@@ -38,6 +39,7 @@ export const fakeActions: ActionsSdk = {
       type,
       label: type,
       icon: def.icon ?? '▶',
+      inputs: def.inputs,
       defaultTrigger: def.defaultTrigger,
       defaults: def.defaults ?? (() => ({})),
       normalize: (raw) => ({ ...(def.defaults?.() ?? {}), ...(raw && typeof raw === 'object' ? (raw as object) : {}) }),
@@ -45,6 +47,7 @@ export const fakeActions: ActionsSdk = {
         b.node('sink', def.nodeKind, 560, 0);
         for (const f of ctx.fire) b.wire(f[0], f[1], 'sink', def.entryPort ?? 'fire');
         (def.fields ?? []).forEach((field, j) => b.setting(field, 'sink', field, 280, j * 70));
+        for (const [name, o] of Object.entries(ctx.inputs)) b.wire(o[0], o[1], 'sink', name);
       },
       preview: def.preview ?? (() => []),
       form: def.form,

@@ -1,6 +1,6 @@
 import type { ActionsSdk, FormField, Out, StepInput, StepTypeDef } from '@vspark/plugin-sdk';
 import { K, PLUGIN_ID } from '../ids.js';
-import { addReply, displayOf, isObj, normalizeReply, numOf, strOf, wireInput } from './common.js';
+import { addReply, isObj, normalizeReply, numOf, strOf, wireInput } from './common.js';
 
 export const OPERATIONS = ['current_song', 'wrong_song', 'remove', 'queue', 'skip'] as const;
 export type Operation = (typeof OPERATIONS)[number];
@@ -49,13 +49,13 @@ export const COMMANDS: Record<
   skip: { type: `${PLUGIN_ID}_skip`, label: 'Skip song', icon: '⏭️', command: 'skip', minRank: 'mod', reply: 'Skipped.' },
 };
 
-const USER: StepInput = { name: 'user', type: 'user', label: 'input.user', from: 'user' };
+const USER: StepInput = { name: 'user', type: 'text', label: 'input.user', default: '${user}' };
 
 /** What each operation needs from the trigger. */
 const INPUTS: Record<Operation, readonly StepInput[]> = {
   current_song: [USER],
   wrong_song: [{ ...USER, required: true }],
-  remove: [{ name: 'position', type: 'number', required: true, label: 'input.position', from: 'text' }, USER],
+  remove: [{ name: 'position', type: 'number', required: true, label: 'input.position', default: '${message}' }, USER],
   queue: [USER],
   skip: [],
 };
@@ -111,12 +111,12 @@ export function commandStep(a: ActionsSdk, op: Operation): StepTypeDef {
       };
     },
     build(b, _shape, ctx) {
-      const user = displayOf(ctx.inputs.user);
+      const user = ctx.inputs.user;
       if (op === 'wrong_song' || op === 'remove') {
         b.node('remove', K.requestRemove, 280, 0, { mode: op === 'remove' ? 'position' : 'last_of_user' });
         for (const f of ctx.fire) b.wire(f[0], f[1], 'remove', 'fire');
         wireInput(b, user, 'remove', 'user');
-        if (op === 'remove') wireInput(b, displayOf(ctx.inputs.position), 'remove', 'position');
+        if (op === 'remove') wireInput(b, ctx.inputs.position, 'remove', 'position');
         b.setting('reply', 'remove', 'replyRemoved', 0, 280);
         b.setting('replyFail', 'remove', 'replyNotFound', 0, 350);
         addReply(a, b, [['remove', 'replied']], ['remove', 'reply'], 560);

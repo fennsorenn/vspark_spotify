@@ -43,9 +43,11 @@ reward, a named trigger. In graphs, the same is available as **Spotify** nodes.
 Add the ready-made action **Song requests (!sr)** (drawer: **Actions** →
 **Spotify**) — viewers type `!sr song name` or paste a Spotify link. For
 channel points, add **Song request reward** and enter the reward's name; the
-viewer's text is the song. The **Song request** step works with any trigger:
-its *Song* comes from what the trigger provides (or a fixed value), a named
-trigger may also send a record with the song and the viewer.
+viewer's text is the song. The **Song request** step works with any trigger.
+Its *Song* is written with placeholders for what the trigger provides:
+`${message}` by default, a fixed song on a hotkey, or `${payload.song}` for a
+named trigger sent with a `song` field. *Viewer* works the same way (`${user}`
+by default).
 
 Requests wait in vspark's own queue, and the next one is always already handed
 to Spotify, so it plays straight after the current song. Spotify cannot remove

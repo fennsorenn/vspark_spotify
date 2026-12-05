@@ -48,9 +48,11 @@ Füge die fertige Aktion **Songwünsche (!sr)** hinzu (Bereich unten: **Aktionen
 **Spotify**) – Zuschauer tippen `!sr Songname` oder fügen einen Spotify-Link
 ein. Für Kanalpunkte füge **Songwunsch-Belohnung** hinzu und trage den Namen
 der Belohnung ein; der Text des Zuschauers ist der Song. Der Schritt
-**Songwunsch** funktioniert mit jedem Auslöser: sein *Song* kommt aus dem, was
-der Auslöser liefert (oder ist ein fester Wert); ein benannter Auslöser kann
-auch einen Datensatz mit Song und Zuschauer senden.
+**Songwunsch** funktioniert mit jedem Auslöser. Sein *Song* wird mit
+Platzhaltern für das geschrieben, was der Auslöser liefert: standardmäßig
+`${message}`, ein fester Song bei einem Hotkey oder `${payload.song}` für einen
+benannten Auslöser, der mit einem Feld `song` gesendet wurde. *Zuschauer*
+funktioniert genauso (standardmäßig `${user}`).
 
 Wünsche warten in vsparks eigener Warteschlange, und der nächste ist immer
 schon an Spotify übergeben, damit er direkt nach dem aktuellen Song läuft.

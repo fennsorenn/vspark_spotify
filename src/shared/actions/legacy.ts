@@ -38,9 +38,12 @@ export const LEGACY_CONVERTERS: Record<string, LegacyConverter> = {
         : source === 'redemption'
           ? { type: 'redemption', account: strOf(s.account), reward: strOf(s.reward) }
           : { type: 'named_trigger', name: strOf(s.trigger) };
+    // A named trigger's song / requester: the keys the request node read
+    // (it still falls back to the others when these render empty).
+    const inputs = source === 'trigger' ? { inputs: { query: '${payload.message}', user: '${payload.displayName}' } } : {};
     return {
       trigger,
-      steps: [{ type: SONG_REQUEST, ...reply(s), rules: s.rules, replies: s.replies }],
+      steps: [{ type: SONG_REQUEST, ...reply(s), rules: s.rules, replies: s.replies, ...inputs }],
       options: options(s, source === 'chat_command'),
     };
   },

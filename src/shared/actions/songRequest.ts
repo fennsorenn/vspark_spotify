@@ -2,7 +2,7 @@ import type { ActionsSdk, FormField, PreviewToken, StepTypeDef } from '@vspark/p
 import { DEFAULT_REPLIES } from '../../core/reply.js';
 import { normalizeRules } from '../../core/requestQueue.js';
 import { K, PLUGIN_ID } from '../ids.js';
-import { addReply, displayOf, isObj, normalizeReply, strOf, wireInput } from './common.js';
+import { addReply, isObj, normalizeReply, strOf, wireInput } from './common.js';
 
 const REJECT_KEYS = Object.keys(DEFAULT_REPLIES.rejected) as (keyof typeof DEFAULT_REPLIES.rejected)[];
 
@@ -37,9 +37,11 @@ export const SONG_REQUEST_FORM: readonly FormField[] = [
 /**
  * "Song request" step: adds the song (text or link) to the managed queue,
  * with moderation rules and chat replies. Who may request and how often is
- * the action's options (rank, cooldowns), not the step's. The song comes
- * from the trigger's text (a chat command's arguments, a redemption's text);
- * a named trigger's payload may carry the song and the user instead.
+ * the action's options (rank, cooldowns), not the step's. The song and the
+ * requester are template inputs (default: the trigger's `${message}` and
+ * `${user}`). When the trigger has data (`payload`), it is wired too: the
+ * request node falls back to its song / requester when the inputs render
+ * empty (a named trigger sent with `message` / `displayName`, or a string).
  */
 export function songRequestStep(a: ActionsSdk): StepTypeDef {
   const step: StepTypeDef = {
@@ -48,9 +50,8 @@ export function songRequestStep(a: ActionsSdk): StepTypeDef {
     icon: '🎵',
     defaultTrigger: 'chat_command',
     inputs: [
-      { name: 'query', type: 'text', required: true, label: 'input.query', from: 'text' },
-      { name: 'user', type: 'user', label: 'input.user', from: 'user' },
-      { name: 'payload', type: 'record', label: 'input.payload', from: 'payload' },
+      { name: 'query', type: 'text', required: true, label: 'input.query', default: '${message}' },
+      { name: 'user', type: 'text', label: 'input.user', default: '${user}' },
     ],
     form: SONG_REQUEST_FORM,
     defaults: () => step.normalize({}),
@@ -71,9 +72,9 @@ export function songRequestStep(a: ActionsSdk): StepTypeDef {
     build(b, _shape, ctx) {
       b.node('request', K.requestAdd, 280, 0);
       for (const f of ctx.fire) b.wire(f[0], f[1], 'request', 'fire');
-      wireInput(b, displayOf(ctx.inputs.query), 'request', 'query');
-      wireInput(b, displayOf(ctx.inputs.user), 'request', 'user');
-      wireInput(b, displayOf(ctx.inputs.payload), 'request', 'payload');
+      wireInput(b, ctx.inputs.query, 'request', 'query');
+      wireInput(b, ctx.inputs.user, 'request', 'user');
+      wireInput(b, ctx.fields.payload, 'request', 'payload');
       for (const r of ['maxPerUser', 'maxLengthSec', 'maxQueueLength', 'blockExplicit', 'blocklist'])
         b.setting(`rules.${r}`, 'request', r, 0, 280);
       b.setting('replies.queued', 'request', 'replyQueued', 0, 280);

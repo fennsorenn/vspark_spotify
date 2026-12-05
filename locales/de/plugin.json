@@ -223,7 +223,6 @@
   "input": {
     "query": "Song",
     "user": "Zuschauer",
-    "payload": "Auslöser-Daten",
     "position": "Position"
   }
 }
