@@ -351,7 +351,13 @@ export function createNodes(sdk: BackendSdk, env: NodeEnv): SignalNodeClass[] {
       const user = str(this.user() ?? this.config.user);
       const pos = Number(this.position() ?? this.config.position);
       const e = !q ? undefined : mode === 'position' ? q.removePosition(pos) : q.removeLastOf(user);
-      const values = { user, title: e?.title ?? '', artist: e?.artist ?? '', position: Number.isFinite(pos) ? pos : '' };
+      const values = {
+        user,
+        title: e?.title ?? '',
+        artist: e?.artist ?? '',
+        requestedBy: e?.requestedBy ?? '',
+        position: Number.isFinite(pos) ? pos : '',
+      };
       const tpl = e
         ? str(this.replyRemoved() ?? this.config.replyRemoved) || '@${user} removed "${title}"'
         : str(this.replyNotFound() ?? this.config.replyNotFound) || '@${user} nothing to remove';

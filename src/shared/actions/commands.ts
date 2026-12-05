@@ -60,6 +60,16 @@ const INPUTS: Record<Operation, readonly StepInput[]> = {
   skip: [],
 };
 
+/** What each operation's reply can use: the values its node fills (now
+ *  playing; the removed request; the queue) and the viewer. */
+const REPLY_PLACEHOLDERS: Record<Operation, readonly string[]> = {
+  current_song: ['user', 'title', 'artist', 'album', 'trackUrl', 'requestedBy'],
+  wrong_song: ['user', 'title', 'artist', 'position', 'requestedBy'],
+  remove: ['user', 'title', 'artist', 'position', 'requestedBy'],
+  queue: ['user', 'count', 'next', 'summary'],
+  skip: ['user'],
+};
+
 const formFor = (op: Operation): readonly FormField[] => [
   ...(op === 'queue' ? [{ path: 'queueLimit', control: 'number', label: 'chatCommand.queueLimit', min: 1, max: 10 } as FormField] : []),
   { path: 'replyEnabled', control: 'toggle', label: 'field.replyEnabled' },
@@ -68,7 +78,7 @@ const formFor = (op: Operation): readonly FormField[] => [
     path: 'reply',
     control: 'text',
     label: 'chatCommand.reply',
-    placeholders: ['user', 'title', 'artist', 'trackUrl', 'position', 'summary'],
+    placeholders: REPLY_PLACEHOLDERS[op],
     when: (r) => r('replyEnabled') !== false,
   },
   ...(op === 'wrong_song' || op === 'remove'

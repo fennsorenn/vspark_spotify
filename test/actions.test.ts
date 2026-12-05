@@ -175,3 +175,16 @@ describe('shared module', () => {
     for (const c of out.compositeTypes ?? []) expect(presetTypes).toContain(c.type);
   });
 });
+
+describe('reply placeholders', () => {
+  const used = (t: unknown) => [...String(t ?? '').matchAll(/\$\{(\w+(?:\.\w+)*)\}/g)].map((m) => m[1]);
+  it('every default text uses only the placeholders its field declares', () => {
+    for (const step of shared({ apiVersion: 2, actions: fakeActions }).stepTypes ?? []) {
+      const s = step.defaults();
+      for (const f of step.form ?? []) {
+        if (!f.placeholders) continue;
+        for (const p of used(get(s, f.path))) expect(f.placeholders, `${step.type} ${f.path}: \${${p}}`).toContain(p);
+      }
+    }
+  });
+});
