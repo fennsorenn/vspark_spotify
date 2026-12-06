@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@vspark/plugin-sdk": "^0.2.0",
+    "@vspark/plugin-sdk": "^0.2.1",
     "esbuild": "^0.25.0",
     "fflate": "^0.8.2",
     "typescript": "^5.8.3",
