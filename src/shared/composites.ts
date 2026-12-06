@@ -33,11 +33,38 @@ const LOOK: CompositeSetting[] = [
   css('pausedOpacity', '--sp-paused-opacity', 'slider', 'behaviour', { min: 0, max: 1, step: 0.05, percent: true }),
 ];
 
+/** Demo cover: an inline gradient, so the demo needs no network. */
+const DEMO_COVER =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1db954'/><stop offset='1' stop-color='#191414'/></linearGradient></defs><rect width='100' height='100' fill='url(#g)'/><circle cx='50' cy='50' r='18' fill='none' stroke='#fff' stroke-width='4' opacity='.8'/></svg>`
+  );
+
+/** Sample data for the editor's Demo data switch: a track playing for a
+ *  minute and a half, and a short request queue. */
+const demoFields = (): Record<string, unknown> => ({
+  [NP]: {
+    title: 'Midnight Drive',
+    artist: 'The Demo Band',
+    coverUrl: DEMO_COVER,
+    requestedBy: 'PixelPanda',
+    isPlaying: true,
+    startedAt: Date.now() - 90_000,
+    durationMs: 240_000,
+  },
+  [REQ]: [
+    { position: 1, title: 'Golden Hour', artist: 'Sunset Club', requestedBy: 'nightowl_88' },
+    { position: 2, title: 'Paper Planes', artist: 'Moonbeam', requestedBy: 'captain_cozy' },
+    { position: 3, title: 'Slow Motion', artist: 'Lo-Fi Friends', requestedBy: 'PixelPanda' },
+  ],
+});
+
 const type = (name: string, settings: CompositeSetting[]): CompositeTypeDef => ({
   type: `${PLUGIN_ID}_${name}`,
   rootRtype: 'compose_layer',
   parts: { panel: 'compose_layer' },
   settings,
+  demo: demoFields,
 });
 
 const BASE_CSS = (root: string, requester = 'block') => `.${root} {

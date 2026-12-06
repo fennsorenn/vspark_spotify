@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMPOSITE_PRESETS, COMPOSITE_TYPES } from '../src/shared/composites.js';
+import { FIELD } from '../src/shared/ids.js';
 
 describe('overlay looks (template setting)', () => {
   for (const def of COMPOSITE_TYPES) {
@@ -24,5 +25,15 @@ describe('overlay looks (template setting)', () => {
   it('look ids are unique across overlays (they share option labels)', () => {
     const ids = COMPOSITE_TYPES.flatMap((d) => d.settings.find((s) => s.control === 'template')!.presets!.map((p) => p.id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('demo data', () => {
+  it('every overlay fills the now-playing and request fields', () => {
+    for (const def of COMPOSITE_TYPES) {
+      const d = def.demo?.({}) ?? {};
+      expect(d[FIELD.nowPlaying], def.type).toMatchObject({ title: expect.any(String), isPlaying: true });
+      expect(Array.isArray(d[FIELD.requests]), def.type).toBe(true);
+    }
   });
 });
