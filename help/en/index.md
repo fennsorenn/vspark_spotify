@@ -31,6 +31,13 @@ From the layer palette:
 All of them can fade out while playback is paused (**Opacity when paused**; 0
 hides them).
 
+Each layer has a **Template** setting with several looks: now playing as a
+card, a slim bar or text only; the cover square, framed or as a spinning
+record; the title on one line, on two lines or as a pill; the requests as a
+numbered list, as cards or only the next song. Your colours and font stay when
+you switch. **Edit code** lets you change the template and CSS yourself (see
+the vspark help on widgets for details).
+
 ## Controlling playback {#control}
 
 Spotify adds **steps** to the action drawer (**Steps** → **Spotify**): play /

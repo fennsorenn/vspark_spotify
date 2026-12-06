@@ -40,6 +40,20 @@
     "showArtist": {
       "inline": "Show",
       "none": "Hide"
+    },
+    "template": {
+      "card": "Card",
+      "bar": "Slim bar",
+      "minimal": "Text only",
+      "square": "Square",
+      "framed": "Framed",
+      "record": "Spinning record",
+      "inline": "One line",
+      "stacked": "Two lines",
+      "pill": "Pill",
+      "list": "Numbered list",
+      "cards": "Cards",
+      "upnext": "Next song only"
     }
   },
   "rules": {
@@ -116,7 +130,8 @@
     "showProgress": "Progress bar",
     "showRequester": "Requester",
     "showArtist": "Artist",
-    "coverSize": "Cover size"
+    "coverSize": "Cover size",
+    "template": "Template"
   },
   "type": {
     "spotify_now_playing": "Now playing",

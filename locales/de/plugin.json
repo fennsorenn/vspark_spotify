@@ -40,6 +40,20 @@
     "showArtist": {
       "inline": "Anzeigen",
       "none": "Ausblenden"
+    },
+    "template": {
+      "card": "Karte",
+      "bar": "Schmale Leiste",
+      "minimal": "Nur Text",
+      "square": "Quadrat",
+      "framed": "Gerahmt",
+      "record": "Drehende Schallplatte",
+      "inline": "Einzeilig",
+      "stacked": "Zweizeilig",
+      "pill": "Pille",
+      "list": "Nummerierte Liste",
+      "cards": "Karten",
+      "upnext": "Nur nächster Song"
     }
   },
   "rules": {
@@ -116,7 +130,8 @@
     "showProgress": "Fortschrittsbalken",
     "showRequester": "Wünschender",
     "showArtist": "Künstler",
-    "coverSize": "Cover-Größe"
+    "coverSize": "Cover-Größe",
+    "template": "Design"
   },
   "type": {
     "spotify_now_playing": "Läuft gerade",

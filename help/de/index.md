@@ -34,6 +34,13 @@ Aus der Ebenen-Palette:
 Alle können bei pausierter Wiedergabe ausgeblendet werden (**Deckkraft bei
 Pause**; 0 blendet sie aus).
 
+Jede Ebene hat eine Einstellung **Design** mit mehreren Darstellungen: „Läuft
+gerade“ als Karte, schmale Leiste oder nur Text; das Cover als Quadrat, gerahmt
+oder als drehende Schallplatte; der Titel einzeilig, zweizeilig oder als Pille;
+die Wünsche als nummerierte Liste, als Karten oder nur der nächste Song. Farben
+und Schrift bleiben beim Wechseln erhalten. Mit **Code bearbeiten** änderst du
+Template und CSS selbst (Details in der vspark-Hilfe zu Widgets).
+
 ## Wiedergabe steuern {#control}
 
 Spotify bringt **Schritte** in den Bereich unten (**Schritte** → **Spotify**):
