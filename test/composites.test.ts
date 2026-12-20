@@ -37,3 +37,19 @@ describe('demo data', () => {
     }
   });
 });
+
+describe('theme values', () => {
+  it('font, colours, background and corners follow the theme', () => {
+    const themed: Record<string, string> = {};
+    for (const def of COMPOSITE_TYPES)
+      for (const s of def.settings)
+        for (const l of s.links ?? []) if (l.cssVar && l.themeVar) themed[l.cssVar] = l.themeVar;
+    expect(themed).toEqual({
+      '--sp-font': 'font',
+      '--sp-color': 'text',
+      '--sp-accent': 'accent',
+      '--sp-bg': 'surface',
+      '--sp-radius': 'radius',
+    });
+  });
+});

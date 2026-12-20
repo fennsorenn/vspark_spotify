@@ -15,21 +15,33 @@ import { FIELD, PLUGIN_ID } from './ids.js';
 const NP = FIELD.nowPlaying;
 const REQ = FIELD.requests;
 
-const css = (key: string, cssVar: string, control: CompositeSetting['control'], group = 'look', extra: Partial<CompositeSetting> = {}): CompositeSetting => ({
+const css = (
+  key: string,
+  cssVar: string,
+  control: CompositeSetting['control'],
+  group = 'look',
+  extra: Partial<CompositeSetting> = {},
+  themeVar?: string
+): CompositeSetting => ({
   key,
   control,
   group,
-  links: [{ part: 'panel', path: 'config.css', cssVar }],
+  links: [{ part: 'panel', path: 'config.css', cssVar, ...(themeVar ? { themeVar } : {}) }],
   ...extra,
 });
 
+/** A look value that follows the user's theme (font, text, accent, surface,
+ *  radius) in the built-in looks. */
+const themed = (key: string, cssVar: string, control: CompositeSetting['control'], themeVar: string) =>
+  css(key, cssVar, control, 'look', {}, themeVar);
+
 const LOOK: CompositeSetting[] = [
-  css('font', '--sp-font', 'text'),
+  themed('font', '--sp-font', 'text', 'font'),
   css('size', '--sp-size', 'text'),
-  css('color', '--sp-color', 'color'),
-  css('accent', '--sp-accent', 'color'),
-  css('background', '--sp-bg', 'color'),
-  css('radius', '--sp-radius', 'text'),
+  themed('color', '--sp-color', 'color', 'text'),
+  themed('accent', '--sp-accent', 'color', 'accent'),
+  themed('background', '--sp-bg', 'color', 'surface'),
+  themed('radius', '--sp-radius', 'text', 'radius'),
   css('pausedOpacity', '--sp-paused-opacity', 'slider', 'behaviour', { min: 0, max: 1, step: 0.05, percent: true }),
 ];
 
@@ -270,9 +282,9 @@ export const COMPOSITE_TYPES: CompositeTypeDef[] = [
   ]),
   type('cover', [
     template('cover'),
-    css('radius', '--sp-radius', 'text'),
-    css('accent', '--sp-accent', 'color'),
-    css('background', '--sp-bg', 'color'),
+    themed('radius', '--sp-radius', 'text', 'radius'),
+    themed('accent', '--sp-accent', 'color', 'accent'),
+    themed('background', '--sp-bg', 'color', 'surface'),
     css('pausedOpacity', '--sp-paused-opacity', 'slider', 'behaviour', { min: 0, max: 1, step: 0.05, percent: true }),
   ]),
   type('title', [template('title'), ...LOOK, css('showArtist', '--sp-artist-display', 'select', 'layout', { options: ['inline', 'none'] })]),

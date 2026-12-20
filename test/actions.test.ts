@@ -1,4 +1,4 @@
-import type { ActionSettings, Out, StepContext, StepTypeDef } from '@vspark/plugin-sdk';
+import type { ActionSettings, Out, SharedSdk, StepContext, StepTypeDef } from '@vspark/plugin-sdk';
 import { describe, expect, it } from 'vitest';
 import { COMMANDS, OPERATIONS, commandStep } from '../src/shared/actions/commands.js';
 import { LEGACY_CONVERTERS } from '../src/shared/actions/legacy.js';
@@ -156,7 +156,7 @@ describe('legacy converters (API 1 kinds)', () => {
 });
 
 describe('shared module', () => {
-  const out = shared({ apiVersion: 2, actions: fakeActions });
+  const out = shared({ apiVersion: 2, actions: fakeActions, composites: {} as SharedSdk['composites'] });
   it('prefixes every contribution with the plugin id', () => {
     for (const s of out.stepTypes ?? []) expect(s.type).toMatch(/^spotify_/);
     for (const p of out.actionPresets ?? []) expect(p.id).toMatch(/^spotify_/);
@@ -179,7 +179,7 @@ describe('shared module', () => {
 describe('reply placeholders', () => {
   const used = (t: unknown) => [...String(t ?? '').matchAll(/\$\{(\w+(?:\.\w+)*)\}/g)].map((m) => m[1]);
   it('every default text uses only the placeholders its field declares', () => {
-    for (const step of shared({ apiVersion: 2, actions: fakeActions }).stepTypes ?? []) {
+    for (const step of shared({ apiVersion: 2, actions: fakeActions, composites: {} as SharedSdk['composites'] }).stepTypes ?? []) {
       const s = step.defaults();
       for (const f of step.form ?? []) {
         if (!f.placeholders) continue;
