@@ -239,5 +239,8 @@
     "query": "Song",
     "user": "Viewer",
     "position": "Position"
+  },
+  "pictureSource": {
+    "song": "Spotify: current song"
   }
 }

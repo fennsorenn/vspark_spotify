@@ -73,7 +73,7 @@ const demoFields = (): Record<string, unknown> => ({
   ],
 });
 
-const songOf = (f: Record<string, unknown>) =>
+export const songOf = (f: Record<string, unknown>) =>
   f[NP] as { title?: string; artist?: string; coverUrl?: string; isPlaying?: boolean } | null | undefined;
 const songKey = (f: Record<string, unknown>) => {
   const s = songOf(f);
