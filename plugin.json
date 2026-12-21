@@ -11,5 +11,5 @@
   "author": "vspark",
   "homepage": "https://github.com/fennsorenn/vspark_spotify",
   "entries": { "backend": "backend.mjs", "shared": "shared.mjs" },
-  "network": ["api.spotify.com", "accounts.spotify.com", "i.scdn.co"]
+  "network": ["api.spotify.com", "accounts.spotify.com", "i.scdn.co", "scannables.scdn.co"]
 }

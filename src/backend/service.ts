@@ -9,6 +9,7 @@ import {
   type RequestEntry,
 } from '../core/requestQueue.js';
 import { remainingMs, toNowPlaying } from '../core/track.js';
+import { SpotifyCodes } from '../core/spotifyCode.js';
 import type { NowPlaying, SpotifyTrack } from '../core/types.js';
 import { CONSUMER_KINDS, FIELD, K, PROVIDER } from '../shared/ids.js';
 
@@ -42,12 +43,14 @@ export class SpotifyService {
   /** Just skipped a cancelled request: poll again quickly for what follows. */
   private skipped = false;
   private handOffFailedAt = 0;
+  private readonly codes: SpotifyCodes;
 
   constructor(
     private readonly ctx: BackendContext,
     private readonly fetchImpl: typeof fetch,
     readonly projectId: string
   ) {
+    this.codes = new SpotifyCodes(fetchImpl);
     const store = ctx.storage.project(projectId);
     this.queue = new RequestQueue(store.get<RequestEntry[]>('requests') ?? [], (items) => {
       store.set('requests', items);
@@ -170,11 +173,27 @@ export class SpotifyService {
       events.length > 0 ||
       // A seek moves startedAt; republish when it drifts more than 2 s.
       Math.abs((next?.startedAt ?? 0) - (this.current?.startedAt ?? 0)) > 2000;
+    next = this.withCode(next);
     this.current = next;
     if (changed) this.ctx.data.publish(this.projectId, { [FIELD.nowPlaying]: next });
     for (const ev of events) this.ctx.logic.routeEvent(this.projectId, K.nowPlaying, 'event', ev);
 
     await this.handOffNext(client, now);
+  }
+
+  /** `np` with its track's Spotify Code when known; else fetches it and
+   *  publishes again once it arrives (if that track still plays). */
+  private withCode(np: NowPlaying | null): NowPlaying | null {
+    if (!np || np.code) return np;
+    const code = this.codes.get(np.trackUri);
+    if (code) return { ...np, code };
+    if (code === undefined)
+      void this.codes.load(np.trackUri).then((c) => {
+        if (!c || this.stopped || this.current?.trackUri !== np.trackUri) return;
+        this.current = { ...this.current, code: c };
+        this.ctx.data.publish(this.projectId, { [FIELD.nowPlaying]: this.current });
+      });
+    return np;
   }
 
   /** An unexpected track started while requests are handed off: drop the ones

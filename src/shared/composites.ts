@@ -63,6 +63,8 @@ const demoFields = (): Record<string, unknown> => ({
     isPlaying: true,
     startedAt: Date.now() - 90_000,
     durationMs: 240_000,
+    // A made-up code (it scans to nothing): 23 bar heights, 0–7.
+    code: [0, 4, 1, 1, 5, 6, 1, 3, 1, 5, 1, 7, 1, 4, 3, 7, 3, 3, 2, 1, 3, 7, 0],
   },
   [REQ]: [
     { position: 1, title: 'Golden Hour', artist: 'Sunset Club', requestedBy: 'nightowl_88' },

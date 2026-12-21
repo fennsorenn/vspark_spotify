@@ -55,4 +55,6 @@ export interface NowPlaying {
   explicit: boolean;
   /** Chatter who requested it (managed queue), else ''. */
   requestedBy: string;
+  /** The track's Spotify Code as 23 bar heights (0–7), once known. */
+  code?: number[];
 }
