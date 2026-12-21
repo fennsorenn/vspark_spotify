@@ -71,12 +71,33 @@ const demoFields = (): Record<string, unknown> => ({
   ],
 });
 
+const songOf = (f: Record<string, unknown>) =>
+  f[NP] as { title?: string; artist?: string; coverUrl?: string; isPlaying?: boolean } | null | undefined;
+const songKey = (f: Record<string, unknown>) => {
+  const s = songOf(f);
+  return s ? `${s.title ?? ''}\u0000${s.artist ?? ''}\u0000${s.coverUrl ?? ''}` : '';
+};
+
+/** What the overlays' fields say for the element's Visibility (vspark 0.23,
+ *  older hosts ignore it): idle while no song plays, a change on a new song
+ *  (the requests: a changed queue). */
+const STATES: Record<string, NonNullable<CompositeTypeDef['states']>> = {
+  song: {
+    idle: (f) => songOf(f)?.isPlaying !== true,
+    changed: (now, before) => songKey(now) !== songKey(before),
+  },
+  requests: {
+    changed: (now, before) => JSON.stringify(now[REQ] ?? []) !== JSON.stringify(before[REQ] ?? []),
+  },
+};
+
 const type = (name: string, settings: CompositeSetting[]): CompositeTypeDef => ({
   type: `${PLUGIN_ID}_${name}`,
   rootRtype: 'compose_layer',
   parts: { panel: 'compose_layer' },
   settings,
   demo: demoFields,
+  states: name === 'requests' ? STATES.requests : STATES.song,
 });
 
 const BASE_CSS = (root: string, requester = 'block') => `.${root} {
@@ -86,9 +107,13 @@ const BASE_CSS = (root: string, requester = 'block') => `.${root} {
   height: 100%; box-sizing: border-box; font-family: var(--sp-font); font-size: var(--sp-size);
   color: var(--sp-color); transition: opacity .4s;
 }
-.${root}.paused { opacity: var(--sp-paused-opacity); }`;
+.${root}.dim { opacity: var(--sp-paused-opacity); }`;
 
-const playingClass = (root: string) => `className=\${"${root}" + (${NP}.isPlaying ? "" : " paused")}`;
+// `paused` while the song is paused (for animations); `dim` fades the overlay
+// itself only on hosts without element Visibility (vspark < 0.23, no `State`):
+// newer ones fade the whole element, frame included (`states` below).
+const playingClass = (root: string) =>
+  `className=\${"${root}" + (${NP}.isPlaying ? "" : " paused" + (typeof State === "function" ? "" : " dim"))}`;
 
 /**
  * The looks of each overlay (the `template` setting; the first is the one
