@@ -113,7 +113,7 @@ describe('picture source (colour sets)', () => {
   it('offers the playing song’s cover project-wide', async () => {
     const { fakeActions } = await import('./fakeSdk.js');
     const factory = (await import('../src/shared/index.js')).default;
-    const out = factory({ actions: fakeActions(), composites: {} } as never) as {
+    const out = factory({ actions: fakeActions, composites: {} } as never) as {
       pictureSources?: { id: string; name: string; picture: (f: Record<string, unknown>) => unknown }[];
     };
     const src = out.pictureSources?.find((s) => s.id === 'spotify_song');
