@@ -100,6 +100,8 @@ const type = (name: string, settings: CompositeSetting[]): CompositeTypeDef => (
   settings,
   demo: demoFields,
   states: name === 'requests' ? STATES.requests : STATES.song,
+  // The cover, so the user's theme colours can follow it (vspark 0.23).
+  ...(name === 'requests' ? {} : { picture: (f: Record<string, unknown>) => songOf(f)?.coverUrl || null }),
 });
 
 const BASE_CSS = (root: string, requester = 'block') => `.${root} {

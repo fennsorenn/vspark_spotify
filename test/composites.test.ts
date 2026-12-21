@@ -90,3 +90,21 @@ describe('element Visibility states (vspark 0.23)', () => {
     expect(tpl.css).not.toMatch(/\.paused \{ opacity/);
   });
 });
+
+describe('the cover as the picture (vspark 0.23)', () => {
+  const def = (n: string) =>
+    COMPOSITE_TYPES.find((d) => d.type.endsWith(`_${n}`))! as (typeof COMPOSITE_TYPES)[number] & {
+      picture?: (f: Record<string, unknown>) => string | null | undefined;
+    };
+
+  it('song overlays show the cover; nothing without a song', () => {
+    for (const n of ['now_playing', 'cover', 'title']) {
+      const p = def(n).picture!;
+      expect(p({ [FIELD.nowPlaying]: { title: 'x', coverUrl: 'https://i.scdn.co/image/a' } })).toBe(
+        'https://i.scdn.co/image/a'
+      );
+      expect(p({})).toBeNull();
+    }
+    expect(def('requests').picture).toBeUndefined();
+  });
+});
