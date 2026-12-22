@@ -15,21 +15,33 @@ import { FIELD, PLUGIN_ID } from './ids.js';
 const NP = FIELD.nowPlaying;
 const REQ = FIELD.requests;
 
-const css = (key: string, cssVar: string, control: CompositeSetting['control'], group = 'look', extra: Partial<CompositeSetting> = {}): CompositeSetting => ({
+const css = (
+  key: string,
+  cssVar: string,
+  control: CompositeSetting['control'],
+  group = 'look',
+  extra: Partial<CompositeSetting> = {},
+  themeVar?: string
+): CompositeSetting => ({
   key,
   control,
   group,
-  links: [{ part: 'panel', path: 'config.css', cssVar }],
+  links: [{ part: 'panel', path: 'config.css', cssVar, ...(themeVar ? { themeVar } : {}) }],
   ...extra,
 });
 
+/** A look value that follows the user's theme (font, text, accent, surface,
+ *  radius) in the built-in looks. */
+const themed = (key: string, cssVar: string, control: CompositeSetting['control'], themeVar: string) =>
+  css(key, cssVar, control, 'look', {}, themeVar);
+
 const LOOK: CompositeSetting[] = [
-  css('font', '--sp-font', 'text'),
+  themed('font', '--sp-font', 'text', 'font'),
   css('size', '--sp-size', 'text'),
-  css('color', '--sp-color', 'color'),
-  css('accent', '--sp-accent', 'color'),
-  css('background', '--sp-bg', 'color'),
-  css('radius', '--sp-radius', 'text'),
+  themed('color', '--sp-color', 'color', 'text'),
+  themed('accent', '--sp-accent', 'color', 'accent'),
+  themed('background', '--sp-bg', 'color', 'surface'),
+  themed('radius', '--sp-radius', 'text', 'radius'),
   css('pausedOpacity', '--sp-paused-opacity', 'slider', 'behaviour', { min: 0, max: 1, step: 0.05, percent: true }),
 ];
 
@@ -51,6 +63,8 @@ const demoFields = (): Record<string, unknown> => ({
     isPlaying: true,
     startedAt: Date.now() - 90_000,
     durationMs: 240_000,
+    // A made-up code (it scans to nothing): 23 bar heights, 0–7.
+    code: [0, 4, 1, 1, 5, 6, 1, 3, 1, 5, 1, 7, 1, 4, 3, 7, 3, 3, 2, 1, 3, 7, 0],
   },
   [REQ]: [
     { position: 1, title: 'Golden Hour', artist: 'Sunset Club', requestedBy: 'nightowl_88' },
@@ -59,12 +73,35 @@ const demoFields = (): Record<string, unknown> => ({
   ],
 });
 
+export const songOf = (f: Record<string, unknown>) =>
+  f[NP] as { title?: string; artist?: string; coverUrl?: string; isPlaying?: boolean } | null | undefined;
+const songKey = (f: Record<string, unknown>) => {
+  const s = songOf(f);
+  return s ? `${s.title ?? ''}\u0000${s.artist ?? ''}\u0000${s.coverUrl ?? ''}` : '';
+};
+
+/** What the overlays' fields say for the element's Visibility (vspark 0.23,
+ *  older hosts ignore it): idle while no song plays, a change on a new song
+ *  (the requests: a changed queue). */
+const STATES: Record<string, NonNullable<CompositeTypeDef['states']>> = {
+  song: {
+    idle: (f) => songOf(f)?.isPlaying !== true,
+    changed: (now, before) => songKey(now) !== songKey(before),
+  },
+  requests: {
+    changed: (now, before) => JSON.stringify(now[REQ] ?? []) !== JSON.stringify(before[REQ] ?? []),
+  },
+};
+
 const type = (name: string, settings: CompositeSetting[]): CompositeTypeDef => ({
   type: `${PLUGIN_ID}_${name}`,
   rootRtype: 'compose_layer',
   parts: { panel: 'compose_layer' },
   settings,
   demo: demoFields,
+  states: name === 'requests' ? STATES.requests : STATES.song,
+  // The cover, so the user's theme colours can follow it (vspark 0.23).
+  ...(name === 'requests' ? {} : { picture: (f: Record<string, unknown>) => songOf(f)?.coverUrl || null }),
 });
 
 const BASE_CSS = (root: string, requester = 'block') => `.${root} {
@@ -74,9 +111,13 @@ const BASE_CSS = (root: string, requester = 'block') => `.${root} {
   height: 100%; box-sizing: border-box; font-family: var(--sp-font); font-size: var(--sp-size);
   color: var(--sp-color); transition: opacity .4s;
 }
-.${root}.paused { opacity: var(--sp-paused-opacity); }`;
+.${root}.dim { opacity: var(--sp-paused-opacity); }`;
 
-const playingClass = (root: string) => `className=\${"${root}" + (${NP}.isPlaying ? "" : " paused")}`;
+// `paused` while the song is paused (for animations); `dim` fades the overlay
+// itself only on hosts without element Visibility (vspark < 0.23, no `State`):
+// newer ones fade the whole element, frame included (`states` below).
+const playingClass = (root: string) =>
+  `className=\${"${root}" + (${NP}.isPlaying ? "" : " paused" + (typeof State === "function" ? "" : " dim"))}`;
 
 /**
  * The looks of each overlay (the `template` setting; the first is the one
@@ -270,9 +311,9 @@ export const COMPOSITE_TYPES: CompositeTypeDef[] = [
   ]),
   type('cover', [
     template('cover'),
-    css('radius', '--sp-radius', 'text'),
-    css('accent', '--sp-accent', 'color'),
-    css('background', '--sp-bg', 'color'),
+    themed('radius', '--sp-radius', 'text', 'radius'),
+    themed('accent', '--sp-accent', 'color', 'accent'),
+    themed('background', '--sp-bg', 'color', 'surface'),
     css('pausedOpacity', '--sp-paused-opacity', 'slider', 'behaviour', { min: 0, max: 1, step: 0.05, percent: true }),
   ]),
   type('title', [template('title'), ...LOOK, css('showArtist', '--sp-artist-display', 'select', 'layout', { options: ['inline', 'none'] })]),

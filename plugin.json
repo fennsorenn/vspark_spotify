@@ -1,8 +1,8 @@
 {
   "id": "spotify",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "apiVersion": 2,
-  "vspark": ">=0.16.0",
+  "vspark": ">=0.23.0",
   "name": { "en": "Spotify", "de": "Spotify" },
   "description": {
     "en": "Connect Spotify: show the current song on stream, control playback from hotkeys, chat and triggers, and take song requests with a moderated queue.",
@@ -11,5 +11,5 @@
   "author": "vspark",
   "homepage": "https://github.com/fennsorenn/vspark_spotify",
   "entries": { "backend": "backend.mjs", "shared": "shared.mjs" },
-  "network": ["api.spotify.com", "accounts.spotify.com", "i.scdn.co"]
+  "network": ["api.spotify.com", "accounts.spotify.com", "i.scdn.co", "scannables.scdn.co"]
 }
